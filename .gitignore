@@ -22,3 +22,18 @@ captures/
 # OS
 .DS_Store
 Thumbs.db
+
+# Kotlin / Gradle
+.kotlin/
+*.salive
+
+# Crash JVM
+hs_err_pid*.log
+replay_pid*.log
+
+# Android / IDE (au cas où)
+.gradle/
+.idea/
+local.properties
+build/
+*.iml
