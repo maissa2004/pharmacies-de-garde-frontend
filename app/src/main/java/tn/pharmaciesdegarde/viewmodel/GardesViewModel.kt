@@ -105,6 +105,19 @@ class GardesViewModel @Inject constructor(
         }
     }
 
+
+    fun fetchPharmacie(id: Long, onResult: (PharmacieDto?) -> Unit) {
+        viewModelScope.launch {
+            // 1) already in memory from a garde?
+            _state.value.gardes.firstOrNull { it.pharmacie.id == id }?.let {
+                onResult(it.pharmacie); return@launch
+            }
+            // 2) otherwise ask the API
+            pharmacieRepo.getById(id)
+                .onSuccess { onResult(it) }
+                .onFailure { onResult(null) }
+        }
+    }
     fun clearFormError() { _state.update { it.copy(formError = null) } }
 
     fun selectDate(d: LocalDate?) { _state.update { it.copy(date = d) } }

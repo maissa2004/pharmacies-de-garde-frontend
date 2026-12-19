@@ -9,33 +9,51 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
-    @GET("pharmacies")
+
+    // ---------- Auth ----------
+    @POST("api/auth/login")
+    suspend fun login(@Body body: LoginRequest): AuthResponse
+
+    @POST("api/auth/register")
+    suspend fun register(@Body body: RegisterRequest): AuthResponse
+
+    // ---------- Pharmacies (public) ----------
+    @GET("api/pharmacies")
     suspend fun getPharmacies(
         @Query("ville") ville: String? = null
     ): List<PharmacieDto>
 
+    @GET("api/pharmacies/{id}")
+    suspend fun getPharmacie(@Path("id") id: Long): PharmacieDto
 
-    @POST("auth/login")    suspend fun login(@Body body: LoginRequest): AuthResponse
-    @POST("auth/register") suspend fun register(@Body body: RegisterRequest): AuthResponse
-    @POST("admin/pharmacies")
+    // ---------- Pharmacies (admin) ----------
+    @POST("api/admin/pharmacies")
     suspend fun createPharmacie(@Body body: PharmacieRequest): PharmacieDto
 
-    @PUT("admin/pharmacies/{id}")
-    suspend fun updatePharmacie(@Path("id") id: Long, @Body body: PharmacieUpdateRequest): PharmacieDto
+    @PUT("api/admin/pharmacies/{id}")
+    suspend fun updatePharmacie(
+        @Path("id") id: Long,
+        @Body body: PharmacieUpdateRequest
+    ): PharmacieDto
 
-    @POST("admin/pharmacies/geocode")
-    suspend fun geocode(@Body body: GeocodeRequest): GeocodeResponse
-    @DELETE("admin/pharmacies/{id}")
+    @DELETE("api/admin/pharmacies/{id}")
     suspend fun deletePharmacie(@Path("id") id: Long)
 
+    @POST("api/admin/pharmacies/geocode")
+    suspend fun geocode(@Body body: GeocodeRequest): GeocodeResponse
 
-    @GET("admin/pharmacies/reverse-geocode")
+    @GET("api/admin/pharmacies/reverse-geocode")
     suspend fun reverseGeocode(
         @Query("lat") lat: Double,
         @Query("lng") lng: Double
     ): ReverseGeocodeResponse
-    @GET("gardes")
-    suspend fun getGardes(@Query("gouvernorat") gouvernorat: String? = null): List<GardeDto>
-    @POST("admin/gardes")
+
+    // ---------- Gardes ----------
+    @GET("api/gardes")
+    suspend fun getGardes(
+        @Query("gouvernorat") gouvernorat: String? = null
+    ): List<GardeDto>
+
+    @POST("api/admin/gardes")
     suspend fun createGarde(@Body body: GardeRequest): GardeDto
 }

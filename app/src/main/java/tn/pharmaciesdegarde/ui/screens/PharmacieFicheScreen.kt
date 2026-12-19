@@ -38,6 +38,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 import tn.pharmaciesdegarde.data.remote.GardeDto
+import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import tn.pharmaciesdegarde.data.remote.TypeGarde
 import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
@@ -75,7 +76,23 @@ fun PharmacieFicheScreen(
     val mine = remember(state.gardes, pharmacieId) {
         state.gardes.filter { it.pharmacie.id == pharmacieId }.sortedBy { it.debut() }
     }
-    val pharmacie = mine.firstOrNull()?.pharmacie
+    val fromGardes = mine.firstOrNull()?.pharmacie
+
+    // Si la pharmacie n'est pas dans la liste des gardes chargées, on la récupère via l'API
+    var fetched by remember { mutableStateOf<PharmacieDto?>(null) }
+    var fetchDone by remember { mutableStateOf(false) }
+    LaunchedEffect(pharmacieId, fromGardes) {
+        if (fromGardes == null) {
+            viewModel.fetchPharmacie(pharmacieId) { p ->
+                fetched = p
+                fetchDone = true
+            }
+        } else {
+            fetchDone = true
+        }
+    }
+
+    val pharmacie = fromGardes ?: fetched
     val current = mine.firstOrNull { it.isOngoing(now) }
     val upcoming = mine.firstOrNull { it.debut().isAfter(now) }
     val today = now.toLocalDate()
@@ -97,7 +114,7 @@ fun PharmacieFicheScreen(
     ) { padding ->
         if (pharmacie == null) {
             Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
-                if (state.loading) CircularProgressIndicator()
+                if (!fetchDone || state.loading) CircularProgressIndicator()
                 else Text("Pharmacie introuvable", color = TextMuted, fontSize = 13.sp)
             }
             return@Scaffold
@@ -191,6 +208,12 @@ fun PharmacieFicheScreen(
                     Icons.Default.Schedule, "Horaires de garde",
                     current?.describe(today) ?: "Aucune garde en ce moment"
                 )
+
+                pharmacie.horaires?.takeIf { it.isNotBlank() }?.let { h ->
+                    Spacer(Modifier.height(12.dp))
+                    InfoRow(Icons.Default.Schedule, "Horaires d'ouverture", h)
+                }
+
                 Spacer(Modifier.height(12.dp))
                 InfoRow(Icons.Default.Phone, "Téléphone", pharmacie.telephone)
                 Spacer(Modifier.height(12.dp))
