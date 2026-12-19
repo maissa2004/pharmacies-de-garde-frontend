@@ -43,8 +43,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.MyLocation
 import tn.pharmaciesdegarde.viewmodel.GeoState
-import androidx.compose.ui.platform.LocalFocusManager
 import tn.pharmaciesdegarde.viewmodel.MapFocus
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Check
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,14 +74,13 @@ fun PharmaciesScreen(
 
     var page by rememberSaveable { mutableIntStateOf(0) }
     val totalPages = maxOf(1, (filtered.size + PAGE_SIZE - 1) / PAGE_SIZE)
-    val currentPage = page.coerceIn(0, totalPages - 1)   // évite une page vide après une suppression
+    val currentPage = page.coerceIn(0, totalPages - 1)
     val pageItems = remember(filtered, currentPage) {
         filtered.drop(currentPage * PAGE_SIZE).take(PAGE_SIZE)
     }
     val from = if (filtered.isEmpty()) 0 else currentPage * PAGE_SIZE + 1
     val to = minOf((currentPage + 1) * PAGE_SIZE, filtered.size)
 
-// remonte en haut quand on change de page ou de recherche
     LaunchedEffect(query, currentPage) {
         listState.scrollToItem(0)
     }
@@ -160,15 +160,13 @@ fun PharmaciesScreen(
                         )
                     }
                 }
-            }   // ← fin du when
+            }
 
             if (!state.loading && state.error == null && totalPages > 1) {
                 PaginationBar(current = currentPage, total = totalPages, onPage = { page = it })
             }
-        }   // ← fin de la Column
-    }       // ← fin du Scaffold
-
-
+        }
+    }
 
     if (showAdd || editing != null) {
         ModalBottomSheet(
@@ -184,14 +182,16 @@ fun PharmaciesScreen(
                 onClose = { showAdd = false; editingId = null },
                 onGeocode = viewModel::geocode,
                 onPositionChanged = viewModel::setPosition,
-                onSubmit = { nom, adresse, ville, gouvernorat, tel ->
+                onSubmit = { nom, adresse, ville, gouvernorat, tel, horaires ->
                     if (editing != null) {
                         viewModel.update(
                             editing.id, nom, adresse, tel,
-                            state.geo.lat, state.geo.lng
+                            ville, gouvernorat,
+                            state.geo.lat, state.geo.lng,
+                            horaires
                         ) { editingId = null }
                     } else {
-                        viewModel.add(nom, adresse, ville, gouvernorat, tel) {
+                        viewModel.add(nom, adresse, ville, gouvernorat, tel, horaires) {
                             showAdd = false; query = ""; page = 0
                         }
                     }
@@ -238,17 +238,60 @@ internal val GOUVERNORATS = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GouvernoratDropdown(value: String, onSelected: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = value, onValueChange = {}, readOnly = true,
-            label = { Text("Gouvernorat") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier.menuAnchor().fillMaxWidth()
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            GOUVERNORATS.forEach { g ->
-                DropdownMenuItem(text = { Text(g) }, onClick = { onSelected(g); expanded = false })
+    var open by remember { mutableStateOf(false) }
+
+    Column {
+        Box {
+            OutlinedTextField(
+                value = value,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Gouvernorat") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            // Overlay transparent : attrape le clic sur tout le champ
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .clickable { open = !open }
+            )
+        }
+
+        if (open) {
+            Spacer(Modifier.height(4.dp))
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 260.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(12.dp))
+                    .background(Color.White)
+            ) {
+                LazyColumn {
+                    items(GOUVERNORATS) { g ->
+                        val selected = g == value
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelected(g); open = false }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                g,
+                                fontSize = 14.sp,
+                                color = if (selected) PrimaryBlue else TextInk,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                            )
+                            if (selected) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = PrimaryBlue)
+                            }
+                        }
+                        HorizontalDivider(color = Color(0xFFE5EAF2))
+                    }
+                }
             }
         }
     }
@@ -256,14 +299,14 @@ private fun GouvernoratDropdown(value: String, onSelected: (String) -> Unit) {
 
 @Composable
 private fun PharmacieForm(
-    initial: PharmacieDto?,            // null = ajout, non null = modification
+    initial: PharmacieDto?,
     saving: Boolean,
     error: String?,
     geo: GeoState,
     onClose: () -> Unit,
     onGeocode: (String, String, String) -> Unit,
     onPositionChanged: (Double, Double) -> Unit,
-    onSubmit: (String, String, String, String, String) -> Unit,
+    onSubmit: (String, String, String, String, String, String?) -> Unit,
     onDelete: (() -> Unit)?,
     onTyping: () -> Unit
 ) {
@@ -274,17 +317,14 @@ private fun PharmacieForm(
     var ville by rememberSaveable(initial?.id) { mutableStateOf(initial?.ville ?: "") }
     var gouvernorat by rememberSaveable(initial?.id) { mutableStateOf(initial?.gouvernorat ?: "") }
     var telephone by rememberSaveable(initial?.id) { mutableStateOf(initial?.telephone ?: "") }
+    var horaires by rememberSaveable(initial?.id) { mutableStateOf(initial?.horaires ?: "") }
     var confirmDelete by remember { mutableStateOf(false) }
 
-    // Quand la carte renvoie une adresse, on remplit le formulaire (sans écraser avec du vide)
     LaunchedEffect(geo.fill) {
         geo.fill?.let {
             if (it.adresse.isNotBlank()) adresse = it.adresse
-            // ville et gouvernorat sont cachés en modification et ne sont pas envoyés
-            if (!isEdit) {
-                if (it.ville.isNotBlank()) ville = it.ville
-                if (it.gouvernorat.isNotBlank()) gouvernorat = it.gouvernorat
-            }
+            if (it.ville.isNotBlank()) ville = it.ville
+            if (it.gouvernorat.isNotBlank()) gouvernorat = it.gouvernorat
         }
     }
     Column(
@@ -321,25 +361,31 @@ private fun PharmacieForm(
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
         )
-        if (!isEdit) {
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = ville, onValueChange = { ville = it; onTyping() },
-                label = { Text("Ville") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
-            )
-            Spacer(Modifier.height(10.dp))
-            GouvernoratDropdown(value = gouvernorat, onSelected = { gouvernorat = it; onTyping() })
-        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = ville, onValueChange = { ville = it; onTyping() },
+            label = { Text("Ville") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
+        )
+        Spacer(Modifier.height(10.dp))
+        GouvernoratDropdown(value = gouvernorat, onSelected = { gouvernorat = it; onTyping() })
 
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = telephone, onValueChange = { telephone = it; onTyping() },
             label = { Text("Téléphone") }, placeholder = { Text("+216…") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next)
         )
-        // --- Localisation (ajout ET modification) ---
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = horaires, onValueChange = { horaires = it; onTyping() },
+            label = { Text("Horaires d'ouverture") },
+            placeholder = { Text("Ex. Lun–Sam 08:00–20:00") },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
+        )
+
         Spacer(Modifier.height(14.dp))
         OutlinedButton(
             onClick = { focusManager.clearFocus(); onGeocode(adresse, ville, gouvernorat) },
@@ -361,8 +407,6 @@ private fun PharmacieForm(
             Text(it, color = if (geo.lat != null) TextMuted else RedClosed, fontSize = 12.sp)
         }
 
-// En modification, la carte démarre sur la position actuelle de la pharmacie
-        // En modification, la carte démarre sur la position actuelle (objet créé une seule fois)
         val initialFocus = remember(initial?.id) {
             initial?.let { MapFocus(it.latitude, it.longitude) }
         }
@@ -387,10 +431,6 @@ private fun PharmacieForm(
             color = TextMuted, fontSize = 11.sp
         )
 
-
-
-
-
         error?.let {
             Spacer(Modifier.height(8.dp))
             Text(it, color = RedClosed, fontSize = 12.sp)
@@ -412,7 +452,7 @@ private fun PharmacieForm(
 
         Spacer(Modifier.height(12.dp))
         Button(
-            onClick = { onSubmit(nom, adresse, ville, gouvernorat, telephone) },
+            onClick = { onSubmit(nom, adresse, ville, gouvernorat, telephone, horaires.ifBlank { null }) },
             enabled = !saving,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(16.dp)
@@ -436,16 +476,15 @@ private fun PharmacieForm(
         )
     }
 }
+
 private val DIACRITICS = Regex("\\p{InCombiningDiacriticalMarks}+")
 
-// minuscules + sans accents + sans espaces aux extrémités
 private fun String.normalized(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD)
         .replace(DIACRITICS, "")
         .lowercase()
         .trim()
 
-// tout ce qui est cherchable dans une pharmacie, calculé une seule fois par pharmacie
 private fun PharmacieDto.searchText(): String =
     listOf(nom, adresse, ville, gouvernorat, telephone, telephone.replace(" ", ""))
         .joinToString(" ")
@@ -516,7 +555,6 @@ private fun PageButton(
     }
 }
 
-// Toujours 7 emplacements max : 1 … 4 5 6 … 49 (null = « … »)
 private fun pageWindow(current: Int, total: Int): List<Int?> {
     if (total <= 7) return (0 until total).toList()
     return when {

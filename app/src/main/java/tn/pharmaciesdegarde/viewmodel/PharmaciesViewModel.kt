@@ -53,7 +53,7 @@ class PharmaciesViewModel @Inject constructor(
 
     fun add(
         nom: String, adresse: String, ville: String, gouvernorat: String,
-        telephone: String, onSuccess: () -> Unit
+        telephone: String, horaires: String?, onSuccess: () -> Unit
     ) {
         if (nom.isBlank() || adresse.isBlank() || ville.isBlank() ||
             gouvernorat.isBlank() || telephone.isBlank()
@@ -68,7 +68,7 @@ class PharmaciesViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _state.update { it.copy(saving = true, formError = null) }
-            repo.create(nom, adresse, ville, gouvernorat, telephone, lat, lng)
+            repo.create(nom, adresse, ville, gouvernorat, telephone, lat, lng, horaires)
                 .onSuccess { created ->
                     _state.update {
                         it.copy(saving = false, pharmacies = listOf(created) + it.pharmacies, geo = GeoState())
@@ -156,14 +156,16 @@ class PharmaciesViewModel @Inject constructor(
 
     fun update(
         id: Long, nom: String, adresse: String, telephone: String,
-        lat: Double?, lng: Double?, onSuccess: () -> Unit
+        ville: String?, gouvernorat: String?,
+        lat: Double?, lng: Double?, horaires: String?,
+        onSuccess: () -> Unit
     ) {
         if (nom.isBlank() || adresse.isBlank() || telephone.isBlank()) {
             _state.update { it.copy(formError = "Remplissez tous les champs") }; return
         }
         viewModelScope.launch {
             _state.update { it.copy(saving = true, formError = null) }
-            repo.update(id, nom, adresse, telephone, lat, lng)
+            repo.update(id, nom, adresse, telephone, ville, gouvernorat, lat, lng, horaires)
                 .onSuccess { updated ->
                     _state.update {
                         it.copy(

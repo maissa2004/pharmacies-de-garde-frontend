@@ -23,15 +23,18 @@ class PharmacieRepository @Inject constructor(
 
     suspend fun create(
         nom: String, adresse: String, ville: String, gouvernorat: String,
-        telephone: String, latitude: Double, longitude: Double
+        telephone: String, latitude: Double, longitude: Double,
+        horaires: String? = null
     ): Result<PharmacieDto> = safe {
         api.createPharmacie(
             PharmacieRequest(
                 nom.trim(), adresse.trim(), telephone.trim(),
-                ville.trim(), gouvernorat.trim(), latitude, longitude
+                ville.trim(), gouvernorat.trim(), latitude, longitude,
+                horaires = horaires?.trim()?.ifBlank { null }   // ← NEW
             )
         )
     }
+
     private suspend fun <T> safe(block: suspend () -> T): Result<T> = try {
         Result.success(block())
     } catch (e: HttpException) {
@@ -45,15 +48,22 @@ class PharmacieRepository @Inject constructor(
 
     suspend fun update(
         id: Long, nom: String, adresse: String, telephone: String,
-        latitude: Double? = null, longitude: Double? = null
+        ville: String? = null, gouvernorat: String? = null,
+        latitude: Double? = null, longitude: Double? = null,
+        horaires: String? = null
     ): Result<PharmacieDto> = safe {
         api.updatePharmacie(
             id,
             PharmacieUpdateRequest(
-                nom.trim(), adresse.trim(), telephone.trim(), latitude, longitude
+                nom.trim(), adresse.trim(), telephone.trim(),
+                ville?.trim(), gouvernorat?.trim(),
+                latitude, longitude,
+                horaires = horaires?.trim()?.ifBlank { null }
             )
         )
     }
+
+    suspend fun getById(id: Long): Result<PharmacieDto> = safe { api.getPharmacie(id) }
     suspend fun geocode(adresse: String, ville: String, gouvernorat: String): Result<GeocodeResponse> =
         safe { api.geocode(GeocodeRequest(adresse.trim(), ville.trim(), gouvernorat.trim())) }
     suspend fun delete(id: Long): Result<Unit> = safe { api.deletePharmacie(id) }
