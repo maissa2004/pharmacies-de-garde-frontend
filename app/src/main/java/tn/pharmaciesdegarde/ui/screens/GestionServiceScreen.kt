@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.LocalPharmacy
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,7 +24,8 @@ fun GestionServiceScreen(
     onBack: () -> Unit,
     onPharmaciesClick: () -> Unit,
     onGardesClick: () -> Unit,
-    onAccueil: () -> Unit
+    onAccueil: () -> Unit,
+    onDemandesClick: () -> Unit
 ) {
     Scaffold(
         containerColor = BackgroundLight,
@@ -66,6 +68,10 @@ fun GestionServiceScreen(
                 ServiceCard(
                     Icons.Default.CalendarToday, "Plannings de garde",
                     "Gérer les gardes par région", onGardesClick
+                )
+                ServiceCard(
+                    Icons.Default.PersonAdd, "Demandes pharmaciens",
+                    "Valider ou refuser les inscriptions", onDemandesClick
                 )
             }
         }

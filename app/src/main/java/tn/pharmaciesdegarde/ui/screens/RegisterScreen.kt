@@ -1,6 +1,8 @@
 package tn.pharmaciesdegarde.ui.screens
 
 import android.util.Patterns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -26,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.AuthViewModel
+import java.io.File
 
 @Composable
 fun RegisterScreen(
@@ -50,17 +55,23 @@ fun RegisterScreen(
     viewModel: AuthViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val uploading by viewModel.uploading.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     var role by rememberSaveable { mutableStateOf(AuthRole.UTILISATEUR) }
     var nom by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirm by rememberSaveable { mutableStateOf("") }
+    var numeroAutorisation by rememberSaveable { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var submitted by rememberSaveable { mutableStateOf(false) }
+    var pharmacienSent by remember { mutableStateOf(false) }
 
-    // validation locale
+    var justificatifFile by remember { mutableStateOf<File?>(null) }
+    var justificatifUrl by remember { mutableStateOf<String?>(null) }
+
     val nomError = if (nom.trim().length < 2) "Entrez votre nom complet" else null
     val emailError = if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) "Adresse e-mail invalide" else null
     val passwordError = if (password.length < 8) "8 caractères minimum" else null
@@ -69,11 +80,61 @@ fun RegisterScreen(
         confirm != password -> "Les mots de passe ne correspondent pas"
         else -> null
     }
+    val numError = if (role == AuthRole.PHARMACIEN && numeroAutorisation.trim().isBlank())
+        "Le numéro d'autorisation est obligatoire" else null
+    val justificatifError = if (role == AuthRole.PHARMACIEN && justificatifUrl == null)
+        "Le justificatif est obligatoire" else null
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val input = context.contentResolver.openInputStream(uri)
+            if (input == null) {
+                justificatifUrl = null
+                return@rememberLauncherForActivityResult
+            }
+
+            // Récupérer l'extension depuis le MIME de l'URI (sinon le backend refuse)
+            val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+            val ext = when {
+                mime.contains("pdf") -> "pdf"
+                mime.contains("png") -> "png"
+                mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
+                mime.contains("webp") -> "webp"
+                else -> "bin"
+            }
+
+            val temp = File(context.cacheDir, "justificatif_${System.currentTimeMillis()}.$ext")
+            temp.outputStream().use { out -> input.copyTo(out) }
+            input.close()
+
+            // Vérifier que le fichier n'est pas vide avant d'envoyer
+            if (temp.length() == 0L) {
+                justificatifUrl = null
+                return@rememberLauncherForActivityResult
+            }
+
+            justificatifFile = temp
+            justificatifUrl = null
+            viewModel.uploadJustificatif(temp) { url -> justificatifUrl = url }
+        }
+    }
 
     fun submit() {
         submitted = true
-        if (nomError == null && emailError == null && passwordError == null && confirmError == null) {
-            viewModel.register(nom.trim(), email.trim(), password, onSuccess)
+        if (role == AuthRole.PHARMACIEN) {
+            if (nomError == null && emailError == null && passwordError == null &&
+                confirmError == null && numError == null && justificatifUrl != null
+            ) {
+                viewModel.registerPharmacien(
+                    nom.trim(), email.trim(), password,
+                    numeroAutorisation.trim(),
+                    justificatifUrl
+                ) { pharmacienSent = true }
+            }
+        } else {
+            if (nomError == null && emailError == null && passwordError == null && confirmError == null) {
+                viewModel.register(nom.trim(), email.trim(), password, onSuccess)
+            }
         }
     }
 
@@ -117,26 +178,41 @@ fun RegisterScreen(
 
             Spacer(Modifier.height(18.dp))
 
-            // Bande Connexion | Inscription
             AuthTabs(selected = AuthTab.REGISTER, onLogin = onGoLogin, onRegister = {})
 
             Spacer(Modifier.height(12.dp))
 
-            // Choix Utilisateur | Pharmacien
-            RoleSelector(selected = role, onSelect = { role = it; viewModel.clearError() })
+            RoleSelector(selected = role, onSelect = {
+                role = it
+                viewModel.clearError()
+                submitted = false
+            })
 
             Spacer(Modifier.height(16.dp))
 
-            if (role == AuthRole.PHARMACIEN) {
-                Text(
-                    "L'inscription des pharmaciens arrive bientôt : elle demandera des informations " +
-                            "professionnelles et la validation de votre compte par l'administration.",
-                    color = TextMuted, fontSize = 12.sp, lineHeight = 18.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(PrimaryBlueSoft, RoundedCornerShape(12.dp))
-                        .padding(14.dp)
-                )
+            if (pharmacienSent) {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Demande envoyée",
+                        color = GreenPharmacy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Votre demande d'inscription pharmacien est en attente de validation par l'administrateur. " +
+                                "Vous pourrez vous connecter une fois votre compte validé.",
+                        color = TextMuted, fontSize = 13.sp, lineHeight = 19.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Button(
+                        onClick = onGoLogin,
+                        modifier = Modifier.fillMaxWidth().height(46.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Aller à la connexion", fontWeight = FontWeight.Bold) }
+                }
             } else {
                 AuthField(
                     value = nom,
@@ -177,12 +253,59 @@ fun RegisterScreen(
                     icon = Icons.Default.Lock,
                     error = if (confirmError != null && (submitted || confirm.isNotEmpty())) confirmError else null,
                     keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                    onDone = { focusManager.clearFocus(); submit() },
+                    imeAction = if (role == AuthRole.PHARMACIEN) ImeAction.Next else ImeAction.Done,
+                    onDone = { if (role != AuthRole.PHARMACIEN) { focusManager.clearFocus(); submit() } },
                     isPassword = true,
                     showPassword = showPassword,
                     onTogglePassword = { showPassword = !showPassword }
                 )
+
+                if (role == AuthRole.PHARMACIEN) {
+                    Spacer(Modifier.height(10.dp))
+                    AuthField(
+                        value = numeroAutorisation,
+                        onValueChange = { numeroAutorisation = it; viewModel.clearError() },
+                        label = "Numéro d'autorisation",
+                        icon = Icons.Default.Person,
+                        error = if (submitted) numError else null
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { picker.launch("*/*") },
+                        enabled = !uploading,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        if (uploading) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            when {
+                                uploading -> "Envoi en cours…"
+                                justificatifFile != null -> "Fichier : ${justificatifFile!!.name.take(24)}"
+                                else -> "Choisir le justificatif (PDF / image)"
+                            },
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                    justificatifUrl?.let {
+                        Spacer(Modifier.height(4.dp))
+                        Text("✅ Fichier envoyé", color = GreenPharmacy, fontSize = 11.sp)
+                    }
+                    if (submitted && justificatifError != null) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(justificatifError, color = RedClosed, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Votre demande sera examinée par un administrateur avant activation du compte.",
+                        color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp
+                    )
+                }
 
                 state.error?.let {
                     Spacer(Modifier.height(10.dp))
@@ -193,14 +316,17 @@ fun RegisterScreen(
 
                 Button(
                     onClick = { submit() },
-                    enabled = !state.loading,
+                    enabled = !state.loading && !uploading,
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (state.loading) {
                         CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
                     } else {
-                        Text("Créer mon compte", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (role == AuthRole.PHARMACIEN) "Envoyer ma demande" else "Créer mon compte",
+                            fontSize = 14.sp, fontWeight = FontWeight.Bold
+                        )
                     }
                 }
 
@@ -218,7 +344,7 @@ fun RegisterScreen(
 }
 
 @Composable
- fun AuthField(
+fun AuthField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
@@ -264,7 +390,6 @@ fun RegisterScreen(
     )
 }
 
-// 1 = faible, 2 = moyen, 3 = fort
 private fun strengthLevel(p: String): Int {
     if (p.length < 8) return 1
     var s = 1

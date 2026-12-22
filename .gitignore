@@ -31,9 +31,13 @@ Thumbs.db
 hs_err_pid*.log
 replay_pid*.log
 
-# Android / IDE (au cas où)
+# Android / IDE
 .gradle/
 .idea/
 local.properties
 build/
 *.iml
+
+# Uploads backend
+uploads/
+.upload/

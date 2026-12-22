@@ -9,8 +9,13 @@ import tn.pharmaciesdegarde.data.remote.ApiService
 import tn.pharmaciesdegarde.data.remote.AuthResponse
 import tn.pharmaciesdegarde.data.remote.ErrorResponse
 import tn.pharmaciesdegarde.data.remote.LoginRequest
+import tn.pharmaciesdegarde.data.remote.RegisterPharmacienRequest
 import tn.pharmaciesdegarde.data.remote.RegisterRequest
 import java.io.IOException
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
 
 @Singleton
 class
@@ -33,6 +38,44 @@ AuthRepository @Inject constructor(
         val msg = e.response()?.errorBody()?.string()
             ?.let { runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull() }
         Result.failure(Exception(msg ?: "Erreur serveur (${e.code()})"))
+    } catch (e: IOException) {
+        Result.failure(Exception("Impossible de joindre le serveur"))
+    }
+
+    suspend fun registerPharmacien(
+        nom: String, email: String, password: String,
+        numeroAutorisation: String, justificatif: String?
+    ): Result<String> = try {
+        api.registerPharmacien(
+            RegisterPharmacienRequest(nom.trim(), email.trim().lowercase(), password, numeroAutorisation.trim(), justificatif?.trim()?.ifBlank { null })
+        )
+        Result.success("EN_ATTENTE")
+    } catch (e: HttpException) {
+        val msg = e.response()?.errorBody()?.string()
+            ?.let { runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull() }
+        Result.failure(Exception(msg ?: "Erreur serveur (${e.code()})"))
+    } catch (e: IOException) {
+        Result.failure(Exception("Impossible de joindre le serveur"))
+    }
+
+    suspend fun uploadJustificatif(file: File): Result<String> = try {
+        val ext = file.extension.lowercase()
+        val mime = when (ext) {
+            "pdf" -> "application/pdf"
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "webp" -> "image/webp"
+            else -> "application/octet-stream"
+        }
+        val part = MultipartBody.Part.createFormData(
+            "file", file.name, file.asRequestBody(mime.toMediaType())
+        )
+        val res = api.uploadJustificatif(part)
+        Result.success(res["url"] ?: res["filename"] ?: "")
+    } catch (e: HttpException) {
+        val msg = e.response()?.errorBody()?.string()
+            ?.let { runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull() }
+        Result.failure(Exception(msg ?: "Erreur upload (${e.code()})"))
     } catch (e: IOException) {
         Result.failure(Exception("Impossible de joindre le serveur"))
     }

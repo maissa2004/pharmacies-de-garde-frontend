@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tn.pharmaciesdegarde.data.local.TokenStore
 import tn.pharmaciesdegarde.data.repository.AuthRepository
+import java.io.File
 
 data class AuthUiState(val loading: Boolean = false, val error: String? = null)
 
@@ -21,7 +22,9 @@ class AuthViewModel @Inject constructor(private val repo: AuthRepository) : View
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state
 
-    // AuthViewModel
+    private val _uploading = MutableStateFlow(false)
+    val uploading: StateFlow<Boolean> = _uploading
+
     fun login(email: String, password: String, onSuccess: (String) -> Unit) {
         if (email.isBlank() || password.isBlank()) {
             _state.value = AuthUiState(error = "Remplissez tous les champs"); return
@@ -33,6 +36,7 @@ class AuthViewModel @Inject constructor(private val repo: AuthRepository) : View
                 .onFailure { _state.value = AuthUiState(error = it.message) }
         }
     }
+
     fun register(nom: String, email: String, password: String, onSuccess: (String) -> Unit) {
         if (nom.isBlank() || email.isBlank() || password.isBlank()) {
             _state.value = AuthUiState(error = "Remplissez tous les champs"); return
@@ -44,6 +48,32 @@ class AuthViewModel @Inject constructor(private val repo: AuthRepository) : View
                 .onFailure { _state.value = AuthUiState(error = it.message) }
         }
     }
+
+    fun registerPharmacien(
+        nom: String, email: String, password: String,
+        numeroAutorisation: String, justificatif: String?,
+        onSuccess: () -> Unit
+    ) {
+        if (nom.isBlank() || email.isBlank() || password.isBlank() || numeroAutorisation.isBlank()) {
+            _state.value = AuthUiState(error = "Remplissez tous les champs obligatoires"); return
+        }
+        viewModelScope.launch {
+            _state.value = AuthUiState(loading = true)
+            repo.registerPharmacien(nom, email, password, numeroAutorisation, justificatif)
+                .onSuccess { _state.value = AuthUiState(); onSuccess() }
+                .onFailure { _state.value = AuthUiState(error = it.message) }
+        }
+    }
+
+    fun uploadJustificatif(file: File, onSuccess: (String) -> Unit) {
+        viewModelScope.launch {
+            _uploading.value = true
+            repo.uploadJustificatif(file)
+                .onSuccess { url -> _uploading.value = false; onSuccess(url) }
+                .onFailure { _uploading.value = false; _state.value = AuthUiState(error = it.message) }
+        }
+    }
+
     fun clearError() { _state.value = _state.value.copy(error = null) }
 }
 
@@ -55,9 +85,10 @@ class SessionViewModel @Inject constructor(private val tokenStore: TokenStore) :
             when {
                 token == null -> "welcome"
                 role.equals("ADMIN", ignoreCase = true) -> "admin"
+                role.equals("PHARMACIEN", ignoreCase = true) -> "pharmacien"
                 else -> "home"
             }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, null) // null = chargement
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val nom: StateFlow<String> = tokenStore.nom.map { it ?: "" }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")

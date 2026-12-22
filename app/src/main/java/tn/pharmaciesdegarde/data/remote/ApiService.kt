@@ -1,10 +1,13 @@
 package tn.pharmaciesdegarde.data.remote
 
+import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -56,4 +59,22 @@ interface ApiService {
 
     @POST("api/admin/gardes")
     suspend fun createGarde(@Body body: GardeRequest): GardeDto
+
+    // ---------- Auth pharmacien ----------
+    @POST("api/auth/register-pharmacien")
+    suspend fun registerPharmacien(@Body body: RegisterPharmacienRequest): Map<String, String>
+
+    @Multipart
+    @POST("api/auth/upload-justificatif")
+    suspend fun uploadJustificatif(@Part file: MultipartBody.Part): Map<String, String>
+
+    // ---------- Admin pharmaciens ----------
+    @GET("api/admin/pharmaciens/en-attente")
+    suspend fun getPharmaciensEnAttente(): List<PharmacienDto>
+
+    @POST("api/admin/pharmaciens/{id}/valider")
+    suspend fun validerPharmacien(@Path("id") id: Long): PharmacienDto
+
+    @POST("api/admin/pharmaciens/{id}/refuser")
+    suspend fun refuserPharmacien(@Path("id") id: Long, @Body body: RefusRequest): PharmacienDto
 }
