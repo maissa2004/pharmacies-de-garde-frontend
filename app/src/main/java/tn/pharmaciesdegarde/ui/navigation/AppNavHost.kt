@@ -19,6 +19,7 @@ import tn.pharmaciesdegarde.ui.screens.GardesUserScreen
 import tn.pharmaciesdegarde.ui.screens.GestionServiceScreen
 import tn.pharmaciesdegarde.ui.screens.HomeScreen
 import tn.pharmaciesdegarde.ui.screens.LoginScreen
+import tn.pharmaciesdegarde.ui.screens.MaPharmacieScreen
 import tn.pharmaciesdegarde.ui.screens.PharmacieFicheScreen
 import tn.pharmaciesdegarde.ui.screens.PharmacienHomeScreen
 import tn.pharmaciesdegarde.ui.screens.PharmaciesScreen
@@ -118,8 +119,12 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 onLogout = {
                     session.logout()
                     navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
-                }
+                },
+                onMaPharmacieClick = { navController.navigate("ma-pharmacie") }
             )
+        }
+        composable("ma-pharmacie") {
+            MaPharmacieScreen(onBack = { navController.popBackStack() })
         }
 
         composable("admin") {

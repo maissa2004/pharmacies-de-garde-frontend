@@ -73,8 +73,21 @@ interface ApiService {
     suspend fun getPharmaciensEnAttente(): List<PharmacienDto>
 
     @POST("api/admin/pharmaciens/{id}/valider")
-    suspend fun validerPharmacien(@Path("id") id: Long): PharmacienDto
-
+    suspend fun validerPharmacien(@Path("id") id: Long, @Body body: ValiderRequest): PharmacienDto
     @POST("api/admin/pharmaciens/{id}/refuser")
     suspend fun refuserPharmacien(@Path("id") id: Long, @Body body: RefusRequest): PharmacienDto
+
+    // ---------- Pharmacien ----------
+    @POST("api/pharmacien/associer-pharmacie")
+    suspend fun associerPharmacie(@Body body: AssocierPharmacieRequest): PharmacieDto
+
+    @GET("api/pharmacien/ma-pharmacie")
+    suspend fun getMaPharmacie(): PharmacieDto
+
+    @PUT("api/pharmacien/ma-pharmacie")
+    suspend fun updateMaPharmacie(@Body body: PharmacieUpdateRequest): PharmacieDto
+
+    @GET("api/pharmacien/mes-gardes")
+    suspend fun getMesGardes(): List<GardeDto>
+
 }

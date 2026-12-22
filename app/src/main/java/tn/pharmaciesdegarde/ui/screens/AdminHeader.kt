@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +33,7 @@ fun AdminHeader(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White)      // fond blanc, y compris derrière la barre d'état
+            .background(Brush.verticalGradient(listOf(PrimaryBlueSoft, Color.White)))
             .statusBarsPadding()
     ) {
         Row(
@@ -43,22 +44,45 @@ fun AdminHeader(
         ) {
             if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextInk)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Retour",
+                        tint = PrimaryBlue
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
             }
-            Image(
-                painter = painterResource(id = R.drawable.logo_pharmacie),
-                contentDescription = "Logo",
-                modifier = Modifier.size(40.dp).clip(CircleShape)
-            )
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(PrimaryBlue.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo_pharmacie),
+                    contentDescription = "Logo",
+                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(subtitle, color = PrimaryBlue, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Text(title, color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    subtitle.uppercase(),
+                    color = PrimaryBlue,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    title,
+                    color = TextInk,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
             }
             actions()
         }
-        HorizontalDivider(color = Color(0xFFE5EAF2))   // trait de séparation avec le contenu
+        HorizontalDivider(color = Color(0xFFE5EAF2))
     }
 }
