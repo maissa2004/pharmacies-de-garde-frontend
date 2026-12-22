@@ -22,6 +22,7 @@ import javax.inject.Singleton
 object NetworkModule {
 
     private const val BASE_URL = "http://10.0.2.2:8081/"
+
     @Provides
     @Singleton
     fun provideJson(): Json = Json { ignoreUnknownKeys = true; isLenient = true }
@@ -31,6 +32,7 @@ object NetworkModule {
         val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
         val auth = Interceptor { chain ->
             val token = runBlocking { tokenStore.token.first() }
+            println("🔑 Token envoyé : ${token?.take(20) ?: "NULL"}...")
             val request = if (token != null)
                 chain.request().newBuilder().header("Authorization", "Bearer $token").build()
             else chain.request()

@@ -38,7 +38,12 @@ data class PharmacieUpdateRequest(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val horaires: String? = null
+
 )
+
+
+@Serializable
+data class AssocierPharmacieRequest(val pharmacieId: Long)
 
 @Serializable
 data class GeocodeRequest(val adresse: String, val ville: String, val gouvernorat: String)

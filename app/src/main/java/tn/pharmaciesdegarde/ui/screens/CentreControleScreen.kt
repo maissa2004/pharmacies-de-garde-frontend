@@ -7,7 +7,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -34,12 +35,11 @@ fun CentreControleScreen(
         containerColor = BackgroundLight,
         topBar = {
             AdminHeader(title = "Centre de contrôle") {
-                // Avatar « AD » : pour l'instant un clic déconnecte
                 Box(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color(0xFF7E57C2))
+                        .background(PrimaryBlue)
                         .clickable { viewModel.logout(); onLogout() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -62,6 +62,35 @@ fun CentreControleScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
+            // Bandeau bleu
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(PrimaryBlueSoft, RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(40.dp).background(PrimaryBlue, RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = Color.White)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        "Administration mobile",
+                        color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Toutes les opérations sont optimisées pour smartphone",
+                        color = TextMuted, fontSize = 11.sp
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
             ServiceCard(
                 Icons.Default.LocalPharmacy,
                 "Pharmacies",
@@ -73,7 +102,12 @@ fun CentreControleScreen(
 }
 
 @Composable
-internal fun ServiceCard(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+internal fun ServiceCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -85,7 +119,7 @@ internal fun ServiceCard(icon: ImageVector, title: String, subtitle: String, onC
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            Modifier.size(40.dp).background(PrimaryBlueSoft, RoundedCornerShape(12.dp)),
+            Modifier.size(44.dp).background(PrimaryBlue.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) { Icon(icon, contentDescription = null, tint = PrimaryBlue) }
         Spacer(Modifier.width(12.dp))
@@ -93,6 +127,10 @@ internal fun ServiceCard(icon: ImageVector, title: String, subtitle: String, onC
             Text(title, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = TextMuted, fontSize = 11.sp)
         }
-        Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = TextMuted)
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = TextMuted
+        )
     }
 }

@@ -7,8 +7,12 @@ import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import tn.pharmaciesdegarde.data.remote.ApiService
 import tn.pharmaciesdegarde.data.remote.ErrorResponse
+import tn.pharmaciesdegarde.data.remote.GardeDto
+import tn.pharmaciesdegarde.data.remote.PharmacieDto
+import tn.pharmaciesdegarde.data.remote.PharmacieUpdateRequest
 import tn.pharmaciesdegarde.data.remote.PharmacienDto
 import tn.pharmaciesdegarde.data.remote.RefusRequest
+import tn.pharmaciesdegarde.data.remote.ValiderRequest
 
 @Singleton
 class PharmacienRepository @Inject constructor(
@@ -16,8 +20,28 @@ class PharmacienRepository @Inject constructor(
     private val json: Json
 ) {
     suspend fun enAttente(): Result<List<PharmacienDto>> = safe { api.getPharmaciensEnAttente() }
-    suspend fun valider(id: Long): Result<PharmacienDto> = safe { api.validerPharmacien(id) }
-    suspend fun refuser(id: Long, motif: String): Result<PharmacienDto> = safe { api.refuserPharmacien(id, RefusRequest(motif.trim())) }
+
+    suspend fun valider(id: Long, pharmacieId: Long?): Result<PharmacienDto> =
+        safe { api.validerPharmacien(id, ValiderRequest(pharmacieId)) }
+
+    suspend fun refuser(id: Long, motif: String): Result<PharmacienDto> =
+        safe { api.refuserPharmacien(id, RefusRequest(motif.trim())) }
+
+    suspend fun maPharmacie(): Result<PharmacieDto> = safe { api.getMaPharmacie() }
+
+    suspend fun updateMaPharmacie(
+        nom: String, adresse: String, telephone: String,
+        lat: Double? = null, lng: Double? = null, horaires: String? = null
+    ): Result<PharmacieDto> = safe {
+        api.updateMaPharmacie(
+            PharmacieUpdateRequest(
+                nom.trim(), adresse.trim(), telephone.trim(),
+                latitude = lat, longitude = lng, horaires = horaires?.trim()?.ifBlank { null }
+            )
+        )
+    }
+
+    suspend fun mesGardes(): Result<List<GardeDto>> = safe { api.getMesGardes() }
 
     private suspend fun <T> safe(block: suspend () -> T): Result<T> = try {
         Result.success(block())
