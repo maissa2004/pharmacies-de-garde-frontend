@@ -90,4 +90,32 @@ interface ApiService {
     @GET("api/pharmacien/mes-gardes")
     suspend fun getMesGardes(): List<GardeDto>
 
+
+    // ---------- Médicaments ----------
+    @GET("api/medicaments")
+    suspend fun searchMedicaments(@Query("q") q: String? = null): List<MedicamentDto>
+
+    @GET("api/medicaments/{id}/pharmacies")
+    suspend fun getPharmaciesPourMedicament(@Path("id") id: Long): List<PharmacieStockDto>
+
+    @POST("api/medicaments/{id}/pharmacies/{pid}/signalements")
+    suspend fun signalerMedicament(
+        @Path("id") id: Long,
+        @Path("pid") pid: Long,
+        @Body body: SignalementMedicamentRequest
+    ): Map<String, String>
+
+
+    @GET("api/pharmacies/{id}/medicaments")
+    suspend fun getMedicamentsPourPharmacie(@Path("id") id: Long): List<MedicamentStockDto>
+
+    // ---------- Stock pharmacien ----------
+    @GET("api/pharmacien/stock")
+    suspend fun getMonStock(): List<StockItemDto>
+
+    @POST("api/pharmacien/stock/entree")
+    suspend fun stockEntree(@Body body: StockMouvementRequest): StockItemDto
+
+    @POST("api/pharmacien/stock/sortie")
+    suspend fun stockSortie(@Body body: StockMouvementRequest): StockItemDto
 }

@@ -23,7 +23,9 @@ import tn.pharmaciesdegarde.ui.screens.MaPharmacieScreen
 import tn.pharmaciesdegarde.ui.screens.PharmacieFicheScreen
 import tn.pharmaciesdegarde.ui.screens.PharmacienHomeScreen
 import tn.pharmaciesdegarde.ui.screens.PharmaciesScreen
+import tn.pharmaciesdegarde.ui.screens.RechercheMedicamentScreen
 import tn.pharmaciesdegarde.ui.screens.RegisterScreen
+import tn.pharmaciesdegarde.ui.screens.StockScreen
 import tn.pharmaciesdegarde.ui.screens.WelcomeScreen
 import tn.pharmaciesdegarde.viewmodel.SessionViewModel
 
@@ -80,6 +82,7 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 nom = nom,
                 onPharmacieClick = { id -> navController.navigate("pharmacie/$id") },
                 onSeeAll = { navController.navigate("gardes-user") },
+                onRechercheMedicamentClick = { navController.navigate("recherche-medicament") },
                 onLogout = {
                     session.logout()
                     navController.navigate("welcome") {
@@ -87,6 +90,10 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                     }
                 }
             )
+        }
+
+        composable("recherche-medicament") {
+            RechercheMedicamentScreen(onBack = { navController.popBackStack() })
         }
 
         composable("gardes-user") { entry ->
@@ -120,9 +127,20 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                     session.logout()
                     navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
                 },
-                onMaPharmacieClick = { navController.navigate("ma-pharmacie") }
+                onMaPharmacieClick = { navController.navigate("ma-pharmacie") },
+                onStockClick = { navController.navigate("stock") },
+                onMedicamentsClick = { navController.navigate("recherche-medicament") }
             )
         }
+
+        composable("stock") {
+            StockScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable("recherche-medicament") {
+            RechercheMedicamentScreen(onBack = { navController.popBackStack() })
+        }
+
         composable("ma-pharmacie") {
             MaPharmacieScreen(onBack = { navController.popBackStack() })
         }
