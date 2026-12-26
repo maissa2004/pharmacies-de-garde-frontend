@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import java.time.LocalDate
@@ -38,15 +40,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 import tn.pharmaciesdegarde.data.remote.GardeDto
+import tn.pharmaciesdegarde.data.remote.MedicamentStockDto
 import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import tn.pharmaciesdegarde.data.remote.TypeGarde
 import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
+import tn.pharmaciesdegarde.viewmodel.PharmacieFicheViewModel
 
 private val FICHE_DAY = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
 private val FICHE_HOUR = DateTimeFormatter.ofPattern("HH:mm")
 
-// « Aujourd'hui 19:00 », « Demain 08:00 », « Vendredi 14 février 20:00 »
 private fun friendly(dt: LocalDateTime, today: LocalDate): String {
     val hour = dt.format(FICHE_HOUR)
     return when (dt.toLocalDate()) {
@@ -63,22 +66,22 @@ private fun GardeDto.describe(today: LocalDate): String =
 fun PharmacieFicheScreen(
     pharmacieId: Long,
     onBack: () -> Unit,
-    viewModel: GardesViewModel      // le même que celui de la liste : les gardes sont déjà chargées
+    viewModel: GardesViewModel,
+    medicamentViewModel: PharmacieFicheViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val medState by medicamentViewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val now by produceState(LocalDateTime.now()) {
         while (true) { delay(60_000); value = LocalDateTime.now() }
     }
 
-    // Toutes les gardes de cette pharmacie, de la plus proche à la plus lointaine
     val mine = remember(state.gardes, pharmacieId) {
         state.gardes.filter { it.pharmacie.id == pharmacieId }.sortedBy { it.debut() }
     }
     val fromGardes = mine.firstOrNull()?.pharmacie
 
-    // Si la pharmacie n'est pas dans la liste des gardes chargées, on la récupère via l'API
     var fetched by remember { mutableStateOf<PharmacieDto?>(null) }
     var fetchDone by remember { mutableStateOf(false) }
     LaunchedEffect(pharmacieId, fromGardes) {
@@ -90,6 +93,10 @@ fun PharmacieFicheScreen(
         } else {
             fetchDone = true
         }
+    }
+
+    LaunchedEffect(pharmacieId) {
+        medicamentViewModel.loadMedicaments(pharmacieId)
     }
 
     val pharmacie = fromGardes ?: fetched
@@ -127,7 +134,7 @@ fun PharmacieFicheScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            // Photo (ou icône si la pharmacie n'en a pas)
+            // Photo
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -153,6 +160,7 @@ fun PharmacieFicheScreen(
 
             Spacer(Modifier.height(12.dp))
 
+            // Infos
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -160,7 +168,6 @@ fun PharmacieFicheScreen(
                     .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(20.dp))
                     .padding(16.dp)
             ) {
-                // Badge d'état
                 val open = current != null
                 Text(
                     if (open) "OUVERTE MAINTENANT" else "PAS DE GARDE EN CE MOMENT",
@@ -220,6 +227,159 @@ fun PharmacieFicheScreen(
                 InfoRow(
                     Icons.Default.CalendarToday, "Prochaine garde",
                     upcoming?.describe(today) ?: "Aucune garde planifiée"
+                )
+            }
+
+            // Section Médicaments disponibles (US17 + US30)
+            Spacer(Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Médicaments disponibles",
+                    color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+                )
+                Spacer(Modifier.width(8.dp))
+                if (!medState.loading && medState.medicaments.isNotEmpty()) {
+                    Text(
+                        "(${medState.medicaments.size})",
+                        color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+
+            when {
+                medState.loading -> Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(24.dp))
+                }
+                medState.error != null -> Text(
+                    medState.error!!, color = RedClosed, fontSize = 12.sp,
+                    modifier = Modifier.padding(8.dp)
+                )
+                medState.medicaments.isEmpty() -> Column(
+                    Modifier.fillMaxWidth()
+                        .background(Color(0xFFF1F5F9), RoundedCornerShape(12.dp))
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        Icons.Default.Medication, contentDescription = null,
+                        tint = TextMuted, modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Aucun médicament en stock dans cette pharmacie",
+                        color = TextMuted, fontSize = 12.sp
+                    )
+                }
+                else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    medState.medicaments.forEach { m ->
+                        MedicamentFicheCard(
+                            m = m,
+                            onSignaler = { type ->
+                                medicamentViewModel.signaler(m.medicamentId, pharmacieId, type)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    medState.signalementMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { medicamentViewModel.clearMessage() },
+            title = { Text("Signalement") },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { medicamentViewModel.clearMessage() }) { Text("OK") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun MedicamentFicheCard(
+    m: MedicamentStockDto,
+    onSignaler: (String) -> Unit
+) {
+    var signale by remember { mutableStateOf<String?>(null) }
+    val low = m.quantite <= 5
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(14.dp))
+            .border(
+                1.dp,
+                if (low) RedClosed.copy(alpha = 0.3f) else Color(0xFFE5EAF2),
+                RoundedCornerShape(14.dp)
+            )
+            .padding(12.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(36.dp).background(
+                    if (low) Color(0xFFFDECEC) else PrimaryBlueSoft,
+                    RoundedCornerShape(10.dp)
+                ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Medication,
+                    contentDescription = null,
+                    tint = if (low) RedClosed else PrimaryBlue,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    m.nomCommercial,
+                    color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "${m.nomGenerique} · ${m.dosage ?: ""}",
+                    color = TextMuted, fontSize = 11.sp
+                )
+            }
+            Text(
+                "${m.quantite} dispo",
+                color = if (low) RedClosed else GreenPharmacy,
+                fontSize = 12.sp, fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(
+                onClick = {
+                    signale = "DISPONIBLE"
+                    onSignaler("DISPONIBLE")
+                },
+                enabled = signale == null,
+                modifier = Modifier.weight(1f).height(32.dp),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp)
+            ) {
+                Text(
+                    if (signale == "DISPONIBLE") "✓ Signalé" else "✓ Disponible",
+                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (signale == "DISPONIBLE") TextMuted else GreenPharmacy
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    signale = "RUPTURE"
+                    onSignaler("RUPTURE")
+                },
+                enabled = signale == null,
+                modifier = Modifier.weight(1f).height(32.dp),
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 6.dp)
+            ) {
+                Text(
+                    if (signale == "RUPTURE") "✗ Signalé" else "✗ Rupture",
+                    fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (signale == "RUPTURE") TextMuted else RedClosed
                 )
             }
         }

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -68,7 +70,6 @@ private fun StatusChip(label: String, selected: Boolean, color: Color, onClick: 
     )
 }
 
-// « jusqu'à 08:00 », « jusqu'à demain 08:00 », « jusqu'au 25/11 08:00 »
 private fun untilText(fin: LocalDateTime, today: LocalDate): String = when (fin.toLocalDate()) {
     today -> "jusqu'à ${fin.format(HOME_HOUR)}"
     today.plusDays(1) -> "jusqu'à demain ${fin.format(HOME_HOUR)}"
@@ -81,6 +82,7 @@ fun HomeScreen(
     nom: String,
     onPharmacieClick: (Long) -> Unit,
     onSeeAll: () -> Unit,
+    onRechercheMedicamentClick: () -> Unit = {},
     onLogout: () -> Unit,
     viewModel: GardesViewModel = hiltViewModel()
 ) {
@@ -92,13 +94,11 @@ fun HomeScreen(
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
 
-    // Position de l'utilisateur (null tant qu'elle n'est pas connue)
     val loc = state.userLocation
     val nearMe = loc != null && state.gouvernorat == ALL_REGIONS
     val regionLabel = if (state.gouvernorat == ALL_REGIONS) "Près de moi" else state.gouvernorat
     val where = if (state.gouvernorat == ALL_REGIONS) "près de vous" else "à ${state.gouvernorat}"
 
-    // 1) récupère la position, 2) charge les gardes de toutes les régions
     fun locate() {
         scope.launch {
             locating = true
@@ -123,7 +123,7 @@ fun HomeScreen(
 
     fun onNearMeClick() {
         when {
-            nearMe -> {   // second appui : on désactive
+            nearMe -> {
                 viewModel.clearUserLocation()
                 viewModel.selectRegion(DEFAULT_REGION)
             }
@@ -134,17 +134,14 @@ fun HomeScreen(
         }
     }
 
-    // L'heure est rafraîchie chaque minute : une garde terminée disparaît de la liste
     val now by produceState(LocalDateTime.now()) {
         while (true) { delay(60_000); value = LocalDateTime.now() }
     }
 
-    // Pharmacies ouvertes maintenant : de la plus proche à la plus éloignée si la position est connue
     val open = remember(state.gardes, now, loc) {
         val list = state.gardes.filter { it.isOngoing(now) }
         if (loc != null) list.sortedBy { it.distanceKm(loc) } else list.sortedBy { it.pharmacie.nom }
     }
-    // Gardes d'aujourd'hui pas encore terminées : en cours + celles qui commencent plus tard
     val todayGardes = remember(state.gardes, now) {
         val endOfDay = now.toLocalDate().plusDays(1).atStartOfDay()
         state.gardes.filter { it.debut().isBefore(endOfDay) && it.fin().isAfter(now) }
@@ -164,35 +161,53 @@ fun HomeScreen(
     Scaffold(
         containerColor = BackgroundLight,
         topBar = {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .background(Brush.verticalGradient(listOf(GreenSoft, Color.White)))
+                    .statusBarsPadding()
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo_pharmacie),
-                    contentDescription = "Logo",
-                    modifier = Modifier.size(40.dp).clip(CircleShape)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (nom.isBlank()) "Bonsoir" else "Bonsoir, $nom",
-                        color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Trouvez une pharmacie",
-                        color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Logo avec anneau vert
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(GreenPharmacy.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo_pharmacie),
+                            contentDescription = "Logo",
+                            modifier = Modifier.size(40.dp).clip(CircleShape)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "ESPACE UTILISATEUR",
+                            color = GreenPharmacy,
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = if (nom.isBlank()) "Bonsoir" else "Bonsoir, $nom",
+                            color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    IconButton(onClick = onLogout) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Logout,
+                            contentDescription = "Se déconnecter",
+                            tint = TextMuted
+                        )
+                    }
                 }
-                IconButton(onClick = onLogout) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.Logout,
-                        contentDescription = "Se déconnecter", tint = TextMuted
-                    )
-                }
+                HorizontalDivider(color = Color(0xFFE5EAF2))
             }
         }
     ) { padding ->
@@ -201,7 +216,32 @@ fun HomeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Contrôles : région + près de moi sur une seule ligne
+            // Carte Rechercher un médicament
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(PrimaryBlueSoft, RoundedCornerShape(16.dp))
+                        .clickable(onClick = onRechercheMedicamentClick)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(40.dp).background(PrimaryBlue, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Medication, contentDescription = null, tint = Color.White)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Rechercher un médicament", color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Trouvez-le dans les pharmacies proches", color = TextMuted, fontSize = 11.sp)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = PrimaryBlue)
+                }
+            }
+
+            // Contrôles : région + près de moi
             item {
                 Column {
                     Row(
@@ -209,7 +249,6 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Région
                         Row(
                             Modifier
                                 .weight(1f)
@@ -232,7 +271,6 @@ fun HomeScreen(
                                 tint = PrimaryBlue, modifier = Modifier.size(18.dp))
                         }
 
-                        // Près de moi
                         Row(
                             Modifier
                                 .height(40.dp)
@@ -278,7 +316,6 @@ fun HomeScreen(
                 }
             }
 
-            // Carte des pharmacies de garde
             item {
                 GardesMap(
                     gardes = mapGardes,
@@ -291,7 +328,6 @@ fun HomeScreen(
                 )
             }
 
-            // Liste
             when {
                 state.loading -> item {
                     Box(Modifier.fillMaxWidth().padding(24.dp), Alignment.Center) {
@@ -350,7 +386,6 @@ fun HomeScreen(
     }
 }
 
-// Carte d'une pharmacie : un clic ouvre la fiche, « Itinéraire » ouvre la carte
 @Composable
 private fun OpenGardeCard(
     g: GardeDto,
