@@ -12,6 +12,7 @@ import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import tn.pharmaciesdegarde.data.remote.PharmacieUpdateRequest
 import tn.pharmaciesdegarde.data.remote.PharmacienDto
 import tn.pharmaciesdegarde.data.remote.RefusRequest
+import tn.pharmaciesdegarde.data.remote.SignalementPharmacieRequest
 import tn.pharmaciesdegarde.data.remote.ValiderRequest
 
 @Singleton
@@ -56,4 +57,6 @@ class PharmacienRepository @Inject constructor(
     } catch (e: Exception) {
         Result.failure(Exception("Réponse inattendue : ${e.message}"))
     }
+    suspend fun confirmerOuverture(): Result<Map<String, String>> = safe { api.confirmerOuverture() }
+
 }

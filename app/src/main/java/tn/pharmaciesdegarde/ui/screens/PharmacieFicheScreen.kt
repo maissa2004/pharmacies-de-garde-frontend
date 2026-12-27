@@ -168,18 +168,7 @@ fun PharmacieFicheScreen(
                     .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(20.dp))
                     .padding(16.dp)
             ) {
-                val open = current != null
-                Text(
-                    if (open) "OUVERTE MAINTENANT" else "PAS DE GARDE EN CE MOMENT",
-                    color = if (open) GreenPharmacy else TextMuted,
-                    fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .background(
-                            if (open) GreenSoft else Color(0xFFF1F5F9),
-                            RoundedCornerShape(8.dp)
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                )
+                StatutBadge(pharmacie.statut)
 
                 Spacer(Modifier.height(10.dp))
                 Text(pharmacie.nom, color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
@@ -206,7 +195,13 @@ fun PharmacieFicheScreen(
                         openInMaps(context, pharmacie)
                     }
                 }
-
+                Spacer(Modifier.height(16.dp))
+                SignalementCard(pharmacieId) { type, onSuccess ->
+                    medicamentViewModel.signalerPharmacie(pharmacieId, type) {
+                        onSuccess()
+                        viewModel.loadGardes()
+                    }
+                }
                 Spacer(Modifier.height(20.dp))
                 Text("Informations", color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(12.dp))

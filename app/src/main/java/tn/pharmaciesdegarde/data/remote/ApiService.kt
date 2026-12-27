@@ -118,4 +118,13 @@ interface ApiService {
 
     @POST("api/pharmacien/stock/sortie")
     suspend fun stockSortie(@Body body: StockMouvementRequest): StockItemDto
+
+    @POST("api/pharmacies/{id}/signalements")
+    suspend fun signalerPharmacie(
+        @Path("id") id: Long,
+        @Body body: SignalementPharmacieRequest
+    ): Map<String, String>
+
+    @POST("api/pharmacien/ma-pharmacie/confirmer-ouverture")
+    suspend fun confirmerOuverture(): Map<String, String>
 }

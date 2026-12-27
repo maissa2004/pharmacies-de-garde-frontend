@@ -21,8 +21,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "http://10.0.2.2:8081/"
-
+    private const val BASE_URL = "http://192.168.8.9:8081/"
     @Provides
     @Singleton
     fun provideJson(): Json = Json { ignoreUnknownKeys = true; isLenient = true }

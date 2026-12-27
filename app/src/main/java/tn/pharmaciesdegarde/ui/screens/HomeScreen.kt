@@ -413,15 +413,14 @@ private fun OpenGardeCard(
             ) { Icon(Icons.Default.LocalPharmacy, contentDescription = null, tint = PrimaryBlue) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    if (ongoing) "OUVERTE MAINTENANT" else "À PARTIR DE ${g.debut().format(HOME_HOUR)}",
-                    color = if (ongoing) GreenPharmacy else Color(0xFFB7791F),
-                    fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .background(if (ongoing) GreenSoft else Color(0xFFFFF4E5), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-
+                if (ongoing || g.pharmacie.statut in listOf("SIGNALEE_FERMEE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE")) {
+                    StatutBadge(g.pharmacie.statut)
+                } else {
+                    Text(
+                        "À PARTIR DE ${g.debut().format(HOME_HOUR)}",
+                        color = Color(0xFFB7791F), fontSize = 9.sp, fontWeight = FontWeight.Bold
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Text(g.pharmacie.nom, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) {

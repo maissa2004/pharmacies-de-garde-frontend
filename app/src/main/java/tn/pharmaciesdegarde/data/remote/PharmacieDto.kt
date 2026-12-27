@@ -13,7 +13,8 @@ data class PharmacieDto(
     val longitude: Double,
     val telephone: String,
     val photo: String? = null,
-    val horaires: String?= null
+    val horaires: String?= null,
+    val statut: String = "NON_CONFIRMEE"
 )
 @Serializable
 data class PharmacieRequest(
@@ -56,3 +57,5 @@ data class ReverseGeocodeResponse(
     val ville: String = "",
     val gouvernorat: String = ""
 )
+@Serializable
+data class SignalementPharmacieRequest(val type: String)

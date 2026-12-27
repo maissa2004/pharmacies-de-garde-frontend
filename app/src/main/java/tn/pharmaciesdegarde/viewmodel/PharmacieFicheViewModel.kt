@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tn.pharmaciesdegarde.data.remote.MedicamentStockDto
 import tn.pharmaciesdegarde.data.repository.MedicamentRepository
+import tn.pharmaciesdegarde.data.repository.PharmacieRepository
 import javax.inject.Inject
 
 data class PharmacieFicheUiState(
@@ -20,7 +21,8 @@ data class PharmacieFicheUiState(
 
 @HiltViewModel
 class PharmacieFicheViewModel @Inject constructor(
-    private val repo: MedicamentRepository
+    private val repo: MedicamentRepository,
+    private val pharmacieRepo: PharmacieRepository
 ) : ViewModel() {
     private val _state = MutableStateFlow(PharmacieFicheUiState())
     val state: StateFlow<PharmacieFicheUiState> = _state
@@ -43,4 +45,16 @@ class PharmacieFicheViewModel @Inject constructor(
     }
 
     fun clearMessage() { _state.update { it.copy(signalementMessage = null) } }
+
+    fun signalerPharmacie(pharmacieId: Long, type: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            pharmacieRepo.signaler(pharmacieId, type)
+                .onSuccess {
+                    _state.update { s -> s.copy(signalementMessage = "Merci, votre signalement est enregistré") }
+                    onSuccess()
+                }
+                .onFailure { e -> _state.update { s -> s.copy(signalementMessage = e.message) } }
+        }
+    }
+
 }

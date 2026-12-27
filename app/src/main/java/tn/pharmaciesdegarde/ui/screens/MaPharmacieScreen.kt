@@ -119,11 +119,26 @@ fun MaPharmacieScreen(
                     )
                 }
 
-                state.pharmacie != null -> PharmacieDetail(
-                    p = state.pharmacie!!,
-                    gardes = state.gardes,
-                    onEdit = { showEdit = true }
-                )
+                state.pharmacie != null -> {
+                    StatutBadge(state.pharmacie!!.statut)
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = viewModel::confirmerOuverture,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = GreenPharmacy)
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Je suis ouvert maintenant", fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    PharmacieDetail(
+                        p = state.pharmacie!!,
+                        gardes = state.gardes,
+                        onEdit = { showEdit = true }
+                    )
+                }
 
                 state.error != null -> Column(
                     Modifier.fillMaxWidth().padding(32.dp),
@@ -153,6 +168,15 @@ fun MaPharmacieScreen(
                 onTyping = viewModel::clearError
             )
         }
+    }
+
+    state.message?.let { msg ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearMessage,
+            title = { Text("Ma pharmacie") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = viewModel::clearMessage) { Text("OK") } }
+        )
     }
 }
 
