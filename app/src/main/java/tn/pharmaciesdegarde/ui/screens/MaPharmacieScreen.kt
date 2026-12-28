@@ -119,11 +119,17 @@ fun MaPharmacieScreen(
                     )
                 }
 
-                state.pharmacie != null -> PharmacieDetail(
-                    p = state.pharmacie!!,
-                    gardes = state.gardes,
-                    onEdit = { showEdit = true }
-                )
+                state.pharmacie != null -> {
+                    StatutBadge(state.pharmacie!!.statut)
+                    Spacer(Modifier.height(8.dp))
+
+                    Spacer(Modifier.height(12.dp))
+                    PharmacieDetail(
+                        p = state.pharmacie!!,
+                        gardes = state.gardes,
+                        onEdit = { showEdit = true }
+                    )
+                }
 
                 state.error != null -> Column(
                     Modifier.fillMaxWidth().padding(32.dp),
@@ -153,6 +159,15 @@ fun MaPharmacieScreen(
                 onTyping = viewModel::clearError
             )
         }
+    }
+
+    state.message?.let { msg ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearMessage,
+            title = { Text("Ma pharmacie") },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = viewModel::clearMessage) { Text("OK") } }
+        )
     }
 }
 

@@ -56,6 +56,8 @@ fun GardesMap(
             points.put(JSONObject().apply {
                 put("id", p.id)
                 put("nom", p.nom)
+                put("statut", p.statut)
+                put("aVerifier", p.verificationRequise)
                 put("lat", lat)
                 put("lng", lng)
                 put("ongoing", list.any { it.isOngoing(now) })

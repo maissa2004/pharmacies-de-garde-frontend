@@ -18,7 +18,8 @@ data class MaPharmacieUiState(
     val gardes: List<GardeDto> = emptyList(),
     val saving: Boolean = false,
     val error: String? = null,
-    val notAssociated: Boolean = false
+    val notAssociated: Boolean = false,
+    val message: String? = null
 )
 
 @HiltViewModel
@@ -76,4 +77,18 @@ class MaPharmacieViewModel @Inject constructor(
     }
 
     fun clearError() { _state.update { it.copy(error = null) } }
+
+
+    fun confirmerOuverture() {
+        viewModelScope.launch {
+            pharmacienRepo.confirmerOuverture()
+                .onSuccess {
+                    _state.update { s -> s.copy(message = "Ouverture confirmée pour 3 heures") }
+                    load()
+                }
+                .onFailure { e -> _state.update { s -> s.copy(message = e.message) } }
+        }
+    }
+
+    fun clearMessage() { _state.update { it.copy(message = null) } }
 }

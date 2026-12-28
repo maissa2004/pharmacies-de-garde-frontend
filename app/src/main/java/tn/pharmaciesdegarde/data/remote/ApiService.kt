@@ -118,4 +118,31 @@ interface ApiService {
 
     @POST("api/pharmacien/stock/sortie")
     suspend fun stockSortie(@Body body: StockMouvementRequest): StockItemDto
+
+    @POST("api/pharmacies/{id}/signalements")
+    suspend fun signalerPharmacie(
+        @Path("id") id: Long,
+        @Body body: SignalementPharmacieRequest
+    ): Map<String, String>
+
+    @POST("api/pharmacien/ma-pharmacie/confirmer-ouverture")
+    suspend fun confirmerOuverture(): Map<String, String>
+
+    @GET("api/pharmacien/etat")
+    suspend fun getEtat(): EtatDto
+
+    @POST("api/pharmacien/etat")
+    suspend fun declarerEtat(@Body body: DeclarationRequest): Map<String, String>
+
+    @DELETE("api/pharmacien/etat/{id}")
+    suspend fun annulerEtat(@Path("id") id: Long): Map<String, String>
+
+    @GET("api/admin/signalements")
+    suspend fun getSignalements(): List<SignalementAdminDto>
+
+    @POST("api/admin/signalements/{id}/invalider")
+    suspend fun invaliderSignalement(@Path("id") id: Long): Map<String, String>
+
+    @POST("api/admin/signalements/{id}/confirmer")
+    suspend fun confirmerSignalement(@Path("id") id: Long): Map<String, String>
 }

@@ -99,36 +99,8 @@ fun PharmacienHomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Bandeau vert de bienvenue
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(GreenSoft, RoundedCornerShape(16.dp))
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(40.dp).background(GreenPharmacy, RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.LocalPharmacy,
-                        contentDescription = null,
-                        tint = Color.White
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        "Gérez votre pharmacie",
-                        color = GreenPharmacy, fontSize = 13.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Informations, médicaments et stock",
-                        color = TextMuted, fontSize = 11.sp
-                    )
-                }
-            }
 
+            MonEtatCard()
             Spacer(Modifier.height(4.dp))
 
             Text(

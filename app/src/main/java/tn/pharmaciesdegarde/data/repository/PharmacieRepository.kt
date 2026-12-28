@@ -13,6 +13,7 @@ import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import tn.pharmaciesdegarde.data.remote.PharmacieRequest
 import tn.pharmaciesdegarde.data.remote.PharmacieUpdateRequest
 import tn.pharmaciesdegarde.data.remote.ReverseGeocodeResponse
+import tn.pharmaciesdegarde.data.remote.SignalementPharmacieRequest
 
 @Singleton
 class PharmacieRepository @Inject constructor(
@@ -70,4 +71,7 @@ class PharmacieRepository @Inject constructor(
 
     suspend fun reverseGeocode(lat: Double, lng: Double): Result<ReverseGeocodeResponse> =
         safe { api.reverseGeocode(lat, lng) }
+
+    suspend fun signaler(id: Long, type: String): Result<Map<String, String>> =
+        safe { api.signalerPharmacie(id, SignalementPharmacieRequest(type)) }
 }
