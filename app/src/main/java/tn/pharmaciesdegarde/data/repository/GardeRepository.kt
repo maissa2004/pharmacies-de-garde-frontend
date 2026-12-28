@@ -42,5 +42,12 @@ class GardeRepository @Inject constructor(
     } catch (e: Exception) {
         Result.failure(Exception("Réponse inattendue du serveur : ${e.message}"))
     }
+    suspend fun update(
+        id: Long, pharmacieId: Long, gouvernorat: String,
+        debut: LocalDateTime, fin: LocalDateTime, type: TypeGarde
+    ): Result<GardeDto> = safe {
+        api.updateGarde(id, GardeRequest(pharmacieId, gouvernorat, debut.format(iso), fin.format(iso), type.name))
+    }
 
+    suspend fun delete(id: Long): Result<Unit> = safe { api.deleteGarde(id) }
 }

@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -51,6 +53,7 @@ import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.ALL_REGIONS
 import tn.pharmaciesdegarde.viewmodel.DEFAULT_REGION
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
+
 
 private val HOME_HOUR = DateTimeFormatter.ofPattern("HH:mm")
 private val HOME_DAY_HOUR = DateTimeFormatter.ofPattern("dd/MM HH:mm")
@@ -84,9 +87,12 @@ fun HomeScreen(
     onSeeAll: () -> Unit,
     onRechercheMedicamentClick: () -> Unit = {},
     onLogout: () -> Unit,
+    onFavorisClick: () -> Unit = {},
     viewModel: GardesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // recharge les gardes quand l'utilisateur revient sur l'accueil
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.loadGardes() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showRegions by rememberSaveable { mutableStateOf(false) }
@@ -216,6 +222,17 @@ fun HomeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth()
+                        .background(GreenSoft, RoundedCornerShape(16.dp))
+                        .clickable(onClick = onFavorisClick)
+                        .padding(14.dp)
+                ) {
+                    Text("Mes favoris : ma rue", color = GreenPharmacy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Qui est ouvert parmi vos pharmacies habituelles ?", color = TextMuted, fontSize = 11.sp)
+                }
+            }
             // Carte Rechercher un médicament
             item {
                 Row(

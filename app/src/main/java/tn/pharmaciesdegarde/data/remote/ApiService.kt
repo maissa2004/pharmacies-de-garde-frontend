@@ -145,4 +145,27 @@ interface ApiService {
 
     @POST("api/admin/signalements/{id}/confirmer")
     suspend fun confirmerSignalement(@Path("id") id: Long): Map<String, String>
+
+    @POST("api/pharmacies/{id}/erreurs")
+    suspend fun signalerErreur(@Path("id") id: Long, @Body body: ErreurRequest): Map<String, String>
+
+    @GET("api/admin/erreurs")
+    suspend fun getErreurs(): List<ErreurAdminDto>
+
+    @POST("api/admin/erreurs/{id}/{decision}")
+    suspend fun deciderErreur(@Path("id") id: Long, @Path("decision") decision: String): Map<String, String>
+
+    @PUT("api/admin/gardes/{id}")
+    suspend fun updateGarde(@Path("id") id: Long, @Body body: GardeRequest): GardeDto
+    @DELETE("api/admin/gardes/{id}")
+    suspend fun deleteGarde(@Path("id") id: Long)
+
+    @GET("api/favoris")
+    suspend fun getFavoris(): List<PharmacieDto>
+
+    @PUT("api/favoris/{id}")
+    suspend fun ajouterFavori(@Path("id") id: Long): Map<String, String>
+
+    @DELETE("api/favoris/{id}")
+    suspend fun retirerFavori(@Path("id") id: Long): Map<String, String>
 }

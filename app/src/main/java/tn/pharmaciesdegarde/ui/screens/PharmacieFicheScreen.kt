@@ -103,6 +103,9 @@ fun PharmacieFicheScreen(
     val current = mine.firstOrNull { it.isOngoing(now) }
     val upcoming = mine.firstOrNull { it.debut().isAfter(now) }
     val today = now.toLocalDate()
+    var signaler by remember { mutableStateOf(false) }
+    var champ by remember { mutableStateOf<Erreur?>(null) }
+    fun corriger(e: Erreur?) { champ = e; signaler = true }
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -156,6 +159,7 @@ fun PharmacieFicheScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+                CoinCorne({ corriger(null) }, Modifier.align(Alignment.TopEnd))
             }
 
             Spacer(Modifier.height(12.dp))
@@ -172,6 +176,7 @@ fun PharmacieFicheScreen(
                 ConfianceBadge(pharmacie.confiance, pharmacie.verificationRequise, detail = true)
                 Spacer(Modifier.height(10.dp))
                 Text(pharmacie.nom, color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                BoutonFavori(pharmacieId)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -181,8 +186,10 @@ fun PharmacieFicheScreen(
                     Spacer(Modifier.width(4.dp))
                     Text(
                         "${pharmacie.adresse}, ${pharmacie.ville}",
+                        modifier = Modifier.weight(1f),
                         color = TextMuted, fontSize = 12.sp
-                    )
+                    )   // le Text se ferme ici
+                    MarqueCorrection { corriger(Erreur.ADRESSE) }
                 }
 
                 Spacer(Modifier.height(16.dp))
@@ -213,11 +220,11 @@ fun PharmacieFicheScreen(
 
                 pharmacie.horaires?.takeIf { it.isNotBlank() }?.let { h ->
                     Spacer(Modifier.height(12.dp))
-                    InfoRow(Icons.Default.Schedule, "Horaires d'ouverture", h)
+                    InfoRow(Icons.Default.Schedule, "Horaires d'ouverture", h) { corriger(Erreur.HORAIRES) }
                 }
 
                 Spacer(Modifier.height(12.dp))
-                InfoRow(Icons.Default.Phone, "Téléphone", pharmacie.telephone)
+                InfoRow(Icons.Default.Phone, "Téléphone", pharmacie.telephone) { corriger(Erreur.TELEPHONE) }
                 Spacer(Modifier.height(12.dp))
                 InfoRow(
                     Icons.Default.CalendarToday, "Prochaine garde",
@@ -278,6 +285,9 @@ fun PharmacieFicheScreen(
                 }
             }
         }
+    }
+    if (signaler) pharmacie?.let { p ->
+        SignalerErreurSheet(p, champ, onClose = { signaler = false })
     }
 
     medState.signalementMessage?.let { msg ->
@@ -398,13 +408,14 @@ private fun ActionButton(label: String, icon: ImageVector, modifier: Modifier, o
 }
 
 @Composable
-private fun InfoRow(icon: ImageVector, title: String, value: String) {
+private fun InfoRow(icon: ImageVector, title: String, value: String, onCorriger: (() -> Unit)? = null) {
     Row(verticalAlignment = Alignment.Top) {
         Icon(icon, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
-        Column {
+        Column(Modifier.weight(1f)) {
             Text(title, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(value, color = TextMuted, fontSize = 12.sp)
         }
+        onCorriger?.let { MarqueCorrection(it) }
     }
 }

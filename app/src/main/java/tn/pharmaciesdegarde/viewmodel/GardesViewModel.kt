@@ -105,7 +105,45 @@ class GardesViewModel @Inject constructor(
         }
     }
 
-
+    fun update(
+        id: Long, pharmacie: PharmacieDto?, debut: LocalDateTime?, fin: LocalDateTime?, type: TypeGarde?,
+        onSuccess: () -> Unit
+    ) {
+        if (pharmacie == null || debut == null || fin == null || type == null) {
+            _state.update { it.copy(formError = "Remplissez tous les champs") }; return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, formError = null) }
+            gardeRepo.update(id, pharmacie.id, pharmacie.gouvernorat, debut, fin, type)
+                .onSuccess { maj ->
+                    val region = _state.value.gouvernorat
+                    val visible = region == ALL_REGIONS ||
+                            maj.pharmacie.gouvernorat.equals(region, ignoreCase = true)
+                    _state.update {
+                        it.copy(
+                            saving = false,
+                            gouvernorat = if (visible) region else ALL_REGIONS,
+                            gardes = it.gardes.map { g -> if (g.id == maj.id) maj else g }
+                                .sortedBy { g -> g.dateDebut }
+                        )
+                    }
+                    if (!visible) loadGardes()
+                    onSuccess()
+                }
+                .onFailure { e -> _state.update { it.copy(saving = false, formError = e.message) } }
+        }
+    }
+    fun delete(id: Long, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, formError = null) }
+            gardeRepo.delete(id)
+                .onSuccess {
+                    _state.update { s -> s.copy(saving = false, gardes = s.gardes.filterNot { it.id == id }) }
+                    onSuccess()
+                }
+                .onFailure { e -> _state.update { it.copy(saving = false, formError = e.message) } }
+        }
+    }
     fun fetchPharmacie(id: Long, onResult: (PharmacieDto?) -> Unit) {
         viewModelScope.launch {
             // 1) already in memory from a garde?
