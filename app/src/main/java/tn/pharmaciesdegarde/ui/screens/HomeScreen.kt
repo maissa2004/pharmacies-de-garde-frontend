@@ -53,7 +53,7 @@ import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.ALL_REGIONS
 import tn.pharmaciesdegarde.viewmodel.DEFAULT_REGION
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
-
+import androidx.compose.material.icons.filled.Favorite
 
 private val HOME_HOUR = DateTimeFormatter.ofPattern("HH:mm")
 private val HOME_DAY_HOUR = DateTimeFormatter.ofPattern("dd/MM HH:mm")
@@ -205,6 +205,14 @@ fun HomeScreen(
                             color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
                         )
                     }
+                    IconButton(onClick = onFavorisClick) {
+                        Icon(
+                            Icons.Default.Favorite,
+                            contentDescription = "Mes favoris",
+                            tint = GreenPharmacy,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                     IconButton(onClick = onLogout) {
                         Icon(
                             Icons.AutoMirrored.Filled.Logout,
@@ -222,17 +230,7 @@ fun HomeScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Column(
-                    Modifier.fillMaxWidth()
-                        .background(GreenSoft, RoundedCornerShape(16.dp))
-                        .clickable(onClick = onFavorisClick)
-                        .padding(14.dp)
-                ) {
-                    Text("Mes favoris : ma rue", color = GreenPharmacy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("Qui est ouvert parmi vos pharmacies habituelles ?", color = TextMuted, fontSize = 11.sp)
-                }
-            }
+
             // Carte Rechercher un médicament
             item {
                 Row(
