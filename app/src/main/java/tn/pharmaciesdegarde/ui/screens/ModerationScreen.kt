@@ -101,7 +101,7 @@ fun ModerationScreen(onBack: () -> Unit, viewModel: ModerationViewModel = hiltVi
         AlertDialog(
             onDismissRequest = { cible = null },
             title = { Text("Invalider ce signalement ?") },
-            text = { Text("Il ne sera plus pris en compte dans le statut de ${s.pharmacieNom}.") },
+            text = { Text("Il ne sera plus pris en compte pour ${s.pharmacieNom}. Les avis contraires des utilisateurs seront confirmés.") },
             confirmButton = {
                 TextButton(onClick = { viewModel.invalider(s.id); cible = null }) {
                     Text("Invalider", color = RedClosed, fontWeight = FontWeight.Bold)

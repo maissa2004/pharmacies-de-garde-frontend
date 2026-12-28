@@ -78,6 +78,8 @@ fun GardesScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAdd by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editing = state.gardes.find { it.id == editingId }
     var showRegions by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     var initialised by rememberSaveable { mutableStateOf(false) }
@@ -153,7 +155,11 @@ fun GardesScreen(
                 )
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(visible, key = { it.id }) { g ->
-                        GardeCard(g, onClick = { openInMaps(context, g.pharmacie) })
+                        GardeCard(
+                            g,
+                            onClick = { viewModel.clearFormError(); editingId = g.id },
+                            onMap = { openInMaps(context, g.pharmacie) }
+                        )
                     }
                 }
             }
@@ -169,29 +175,33 @@ fun GardesScreen(
         )
     }
 
-    if (showAdd) {
+    if (showAdd || editing != null) {
+        val fermer = { showAdd = false; editingId = null }
         ModalBottomSheet(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = fermer,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = Color.White
         ) {
             GardeForm(
+                initial = editing,
                 pharmacies = state.pharmacies,
                 saving = state.saving,
                 error = state.formError,
-                onClose = { showAdd = false },
+                onClose = fermer,
                 onSubmit = { p, debut, fin, type ->
-                    viewModel.add(p, debut, fin, type) { showAdd = false }
+                    if (editing == null) viewModel.add(p, debut, fin, type) { fermer() }
+                    else viewModel.update(editing.id, p, debut, fin, type) { fermer() }
                 },
-                onTyping = viewModel::clearFormError
+                onTyping = viewModel::clearFormError,
+                onDelete = editing?.let { g -> { viewModel.delete(g.id) { fermer() } } },
+
             )
         }
     }
 }
 
 @Composable
-private fun GardeCard(g: GardeDto, onClick: () -> Unit) {
-    val type = TypeGarde.from(g.type)
+private fun GardeCard(g: GardeDto, onClick: () -> Unit, onMap: () -> Unit) {    val type = TypeGarde.from(g.type)
     val night = type == TypeGarde.NUIT
     val debut = LocalDateTime.parse(g.dateDebut).format(DAY_HOUR)
     val fin = LocalDateTime.parse(g.dateFin).format(DAY_HOUR)
@@ -224,13 +234,12 @@ private fun GardeCard(g: GardeDto, onClick: () -> Unit) {
             Text(g.pharmacie.nom, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Text("${g.pharmacie.ville} · ${g.pharmacie.gouvernorat}", color = TextMuted, fontSize = 11.sp)
             Text("$debut — $fin", color = TextMuted, fontSize = 11.sp)
+            Text("Toucher pour modifier", color = PrimaryBlue, fontSize = 10.sp)
         }
         // indique qu'un toucher ouvre la carte
-        Icon(
-            Icons.Default.LocationOn,
-            contentDescription = "Voir sur la carte",
-            tint = PrimaryBlue
-        )
+        IconButton(onClick = onMap) {
+            Icon(Icons.Default.LocationOn, contentDescription = "Voir sur la carte", tint = PrimaryBlue)
+        }
     }
 }
 
@@ -241,12 +250,21 @@ private fun GardeForm(
     error: String?,
     onClose: () -> Unit,
     onSubmit: (PharmacieDto?, LocalDateTime?, LocalDateTime?, TypeGarde?) -> Unit,
-    onTyping: () -> Unit
+    onTyping: () -> Unit,
+    initial: GardeDto? = null,
+    onDelete: (() -> Unit)? = null,
+
 ) {
-    var pharmacie by remember { mutableStateOf<PharmacieDto?>(null) }
-    var debut by remember { mutableStateOf<LocalDateTime?>(null) }
-    var fin by remember { mutableStateOf<LocalDateTime?>(null) }
-    var type by remember { mutableStateOf<TypeGarde?>(null) }
+    var pharmacie by remember {
+        mutableStateOf(pharmacies.find { it.id == initial?.pharmacie?.id } ?: initial?.pharmacie)
+    }
+    var debut by remember { mutableStateOf(initial?.debut()) }
+    var fin by remember { mutableStateOf(initial?.fin()) }
+    var type by remember { mutableStateOf(initial?.let { TypeGarde.from(it.type) }) }
+    var confirmer by remember { mutableStateOf(false) }
+// en modification, le bouton reste grisé tant que rien n'a changé
+    val modifie = initial == null || pharmacie?.id != initial.pharmacie.id ||
+            debut != initial.debut() || fin != initial.fin() || type?.name != initial.type
 
     Column(
         Modifier
@@ -261,7 +279,10 @@ private fun GardeForm(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Ajouter une garde", color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(
+                if (initial == null) "Ajouter une garde" else "Modifier la garde",
+                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+            )
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Fermer") }
         }
         Spacer(Modifier.height(12.dp))
@@ -312,13 +333,39 @@ private fun GardeForm(
 
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = { onSubmit(pharmacie, debut, fin, type) },            enabled = !saving && pharmacies.isNotEmpty(),
+            onClick = { onSubmit(pharmacie, debut, fin, type) },
+            enabled = !saving && modifie && pharmacies.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(16.dp)
+            shape = RoundedCornerShape(16.dp),
         ) {
             if (saving) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-            else Text("Enregistrer", fontWeight = FontWeight.Bold)
-        }
+            else Text(if (initial == null) "Enregistrer" else "Enregistrer les modifications", fontWeight = FontWeight.Bold)        }
+    }
+    if (confirmer && initial != null && onDelete != null) {
+        AlertDialog(
+            onDismissRequest = { confirmer = false },
+            title = { Text("Supprimer cette garde ?") },
+            text = {
+                Text(
+                    "${initial.pharmacie.nom}\n" +
+                            "${initial.debut().format(DAY_HOUR)} — ${initial.fin().format(DAY_HOUR)}\n\n" +
+                            "Elle disparaîtra du planning et de la liste des utilisateurs."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmer = false; onDelete() }) {
+                    Text("Supprimer", color = RedClosed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmer = false }) { Text("Garder") } }
+        )
+    }
+    if (onDelete != null) {
+        TextButton(
+            onClick = { confirmer = true },
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Supprimer cette garde", color = RedClosed, fontWeight = FontWeight.Bold) }
     }
 }
 

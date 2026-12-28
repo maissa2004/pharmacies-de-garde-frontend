@@ -26,7 +26,8 @@ fun GestionServiceScreen(
     onGardesClick: () -> Unit,
     onAccueil: () -> Unit,
     onDemandesClick: () -> Unit,
-    onModerationClick: () -> Unit
+    onModerationClick: () -> Unit,
+    onErreursClick: () -> Unit
 ) {
     Scaffold(
         containerColor = BackgroundLight,
@@ -78,6 +79,7 @@ fun GestionServiceScreen(
                     Icons.Default.PersonAdd, "Signalements",
                     "Invalider les signalements suspects", onModerationClick
                 )
+                ServiceCard(Icons.Default.PersonAdd, "Erreurs sur les fiches", "Informations à corriger", onErreursClick)
             }
         }
     }

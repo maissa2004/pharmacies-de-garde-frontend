@@ -29,6 +29,9 @@ import tn.pharmaciesdegarde.ui.screens.StockScreen
 import tn.pharmaciesdegarde.ui.screens.WelcomeScreen
 import tn.pharmaciesdegarde.viewmodel.SessionViewModel
 import tn.pharmaciesdegarde.ui.screens.ModerationScreen
+import tn.pharmaciesdegarde.ui.screens.ErreursAdminScreen
+import tn.pharmaciesdegarde.ui.screens.MaRueScreen
+
 @Composable
 fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
     val destination by session.startDestination.collectAsStateWithLifecycle()
@@ -88,7 +91,9 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                     navController.navigate("welcome") {
                         popUpTo(0) { inclusive = true }
                     }
-                }
+                },
+                onFavorisClick = { navController.navigate("favoris") },
+
             )
         }
 
@@ -163,6 +168,7 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 onAccueil = { navController.popBackStack("admin", inclusive = false) },
                 onDemandesClick = { navController.navigate("demandes-pharmaciens") },
                 onModerationClick = { navController.navigate("moderation") },
+                onErreursClick = { navController.navigate("erreurs") },
             )
         }
 
@@ -184,5 +190,15 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
         composable("moderation") {
             ModerationScreen(onBack = { navController.popBackStack() })
         }
+        composable("erreurs") { ErreursAdminScreen(onBack = { navController.popBackStack() }) }
+
+        composable("favoris") {
+            MaRueScreen(
+                onBack = { navController.popBackStack() },
+                onPharmacieClick = { id -> navController.navigate("pharmacie/$id") }
+            )
+        }
     }
+
+
 }
