@@ -127,7 +127,7 @@ fun MaRueScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = TextInk)
                 }
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text("Ma rue", color = TextInk, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("Mes pharmacies", color = TextInk, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     state.majA?.let {
                         Text("Mis à jour à ${it.format(DateTimeFormatter.ofPattern("HH:mm"))}",
                             color = TextMuted, fontSize = 12.sp)
