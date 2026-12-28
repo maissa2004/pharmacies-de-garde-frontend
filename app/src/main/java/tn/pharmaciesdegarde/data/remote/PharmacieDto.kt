@@ -14,7 +14,10 @@ data class PharmacieDto(
     val telephone: String,
     val photo: String? = null,
     val horaires: String?= null,
-    val statut: String = "NON_CONFIRMEE"
+    val statut: String = "NON_CONFIRMEE",
+    val statutJusqua: String? = null,
+    val confiance: String = "FAIBLE",
+    val verificationRequise: Boolean = false
 )
 @Serializable
 data class PharmacieRequest(

@@ -306,7 +306,7 @@ private fun GardeUserCard(
             else -> "GARDE TERMINÉE"
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if( ongoing || g.pharmacie.statut in listOf("SIGNALEE_FERMEE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE")) {
+            if( ongoing || g.pharmacie.statut in listOf("SIGNALEE_FERMEE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE","CONFIRMEE_FERMEE")) {
                 StatutBadge(g.pharmacie.statut)
             } else {
                 Text(badgeText, color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)

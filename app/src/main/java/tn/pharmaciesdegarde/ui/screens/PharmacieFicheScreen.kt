@@ -169,7 +169,7 @@ fun PharmacieFicheScreen(
                     .padding(16.dp)
             ) {
                 StatutBadge(pharmacie.statut)
-
+                ConfianceBadge(pharmacie.confiance, pharmacie.verificationRequise, detail = true)
                 Spacer(Modifier.height(10.dp))
                 Text(pharmacie.nom, color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(4.dp))

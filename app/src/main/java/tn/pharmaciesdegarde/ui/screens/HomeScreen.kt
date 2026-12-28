@@ -413,7 +413,7 @@ private fun OpenGardeCard(
             ) { Icon(Icons.Default.LocalPharmacy, contentDescription = null, tint = PrimaryBlue) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                if (ongoing || g.pharmacie.statut in listOf("SIGNALEE_FERMEE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE")) {
+                if (ongoing || g.pharmacie.statut in listOf("SIGNALEE_FERMEE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE","CONFIRMEE_FERMEE")) {
                     StatutBadge(g.pharmacie.statut)
                 } else {
                     Text(

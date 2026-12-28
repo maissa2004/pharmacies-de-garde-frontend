@@ -122,16 +122,7 @@ fun MaPharmacieScreen(
                 state.pharmacie != null -> {
                     StatutBadge(state.pharmacie!!.statut)
                     Spacer(Modifier.height(8.dp))
-                    Button(
-                        onClick = viewModel::confirmerOuverture,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = GreenPharmacy)
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Je suis ouvert maintenant", fontWeight = FontWeight.Bold)
-                    }
+
                     Spacer(Modifier.height(12.dp))
                     PharmacieDetail(
                         p = state.pharmacie!!,

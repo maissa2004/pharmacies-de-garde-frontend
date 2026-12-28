@@ -85,8 +85,16 @@
         const info = document.createElement('div');
         info.textContent = statusText(p) +
                            (p.km != null ? ' · ' + distanceText(p.km) : '');
+        if (p.statut === 'CONFIRMEE_FERMEE') return RED;
+        if (p.statut === 'CONFIRMEE_FERMEE') return 'Confirmée fermée';
         info.style.color = colorFor(p);
         box.appendChild(info);
+        if (p.aVerifier) {
+            const w = document.createElement('div');
+            w.textContent = '⚠️ À vérifier';
+            w.style.color = '#B7791F';
+            box.appendChild(w);
+        }
         const link = document.createElement('a');
         link.href = '#';
         link.textContent = 'Voir la fiche ›';

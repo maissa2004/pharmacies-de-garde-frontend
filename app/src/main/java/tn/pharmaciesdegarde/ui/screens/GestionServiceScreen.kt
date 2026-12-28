@@ -25,7 +25,8 @@ fun GestionServiceScreen(
     onPharmaciesClick: () -> Unit,
     onGardesClick: () -> Unit,
     onAccueil: () -> Unit,
-    onDemandesClick: () -> Unit
+    onDemandesClick: () -> Unit,
+    onModerationClick: () -> Unit
 ) {
     Scaffold(
         containerColor = BackgroundLight,
@@ -72,6 +73,10 @@ fun GestionServiceScreen(
                 ServiceCard(
                     Icons.Default.PersonAdd, "Demandes pharmaciens",
                     "Valider ou refuser les inscriptions", onDemandesClick
+                )
+                ServiceCard(
+                    Icons.Default.PersonAdd, "Signalements",
+                    "Invalider les signalements suspects", onModerationClick
                 )
             }
         }
