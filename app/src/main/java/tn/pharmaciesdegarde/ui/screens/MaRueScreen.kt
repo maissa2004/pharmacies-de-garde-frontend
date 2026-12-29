@@ -217,17 +217,25 @@ fun MaRueScreen(
 }
 
 // Utilisé par la fiche pharmacie
+// Utilisé par la fiche pharmacie
 @Composable
 fun BoutonFavori(pharmacieId: Long, viewModel: FavorisViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(pharmacieId) { viewModel.charger() }
     val favori = state.items.any { it.id == pharmacieId }
-    FilterChip(
-        selected = favori,
-        enabled = !state.loading && !state.refreshing,
-        onClick = { viewModel.basculer(pharmacieId, favori) },
-        label = { Text(if (favori) "Dans ma rue ✓" else "+ Ajouter à ma rue") },
-        leadingIcon = if (favori) ({ Icon(Icons.Default.Favorite, null, Modifier.size(16.dp)) }) else null
-    )
-    state.error?.let { Text(it, color = RedClosed, fontSize = 12.sp) }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        IconButton(
+            onClick = { viewModel.basculer(pharmacieId, favori) },
+            enabled = !state.loading && !state.refreshing
+        ) {
+            Icon(
+                imageVector = if (favori) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                contentDescription = if (favori) "Retirer des favoris" else "Ajouter aux favoris",
+                tint = Color(0xFF9B405C),
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        state.error?.let { Text(it, color = RedClosed, fontSize = 12.sp) }
+    }
 }

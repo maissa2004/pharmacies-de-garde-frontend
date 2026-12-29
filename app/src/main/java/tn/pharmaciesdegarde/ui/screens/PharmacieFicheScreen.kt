@@ -175,8 +175,14 @@ fun PharmacieFicheScreen(
                 StatutBadge(pharmacie.statut)
                 ConfianceBadge(pharmacie.confiance, pharmacie.verificationRequise, detail = true)
                 Spacer(Modifier.height(10.dp))
-                Text(pharmacie.nom, color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                BoutonFavori(pharmacieId)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        pharmacie.nom,
+                        modifier = Modifier.weight(1f),
+                        color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
+                    )
+                    BoutonFavori(pharmacieId)
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
