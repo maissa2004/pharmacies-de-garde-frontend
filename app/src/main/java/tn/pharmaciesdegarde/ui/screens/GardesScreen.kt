@@ -116,7 +116,8 @@ fun GardesScreen(
             )
 
             Spacer(Modifier.height(12.dp))
-
+            ImportGardesButton(onImporte = viewModel::loadGardes)
+            Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
