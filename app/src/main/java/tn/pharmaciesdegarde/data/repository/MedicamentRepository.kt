@@ -9,6 +9,7 @@ import tn.pharmaciesdegarde.data.remote.ApiService
 import tn.pharmaciesdegarde.data.remote.ErrorResponse
 import tn.pharmaciesdegarde.data.remote.MedicamentDto
 import tn.pharmaciesdegarde.data.remote.MedicamentStockDto
+import tn.pharmaciesdegarde.data.remote.NotificationDto
 import tn.pharmaciesdegarde.data.remote.PharmacieStockDto
 import tn.pharmaciesdegarde.data.remote.SignalementMedicamentRequest
 
@@ -39,4 +40,9 @@ class MedicamentRepository @Inject constructor(
 
     suspend fun medicamentsParPharmacie(pharmacieId: Long): Result<List<MedicamentStockDto>> =
         safe { api.getMedicamentsPourPharmacie(pharmacieId) }
+
+    suspend fun mesAlertes(): Result<List<Long>> = safe { api.getMesAlertes() }
+    suspend fun activerAlerte(id: Long): Result<Unit> = safe { api.activerAlerte(id); Unit }
+    suspend fun desactiverAlerte(id: Long): Result<Unit> = safe { api.desactiverAlerte(id) }
+    suspend fun notifications(): Result<List<NotificationDto>> = safe { api.getNotifications() }
 }

@@ -110,6 +110,16 @@ fun RechercheMedicamentScreen(
         } else {
             Text("${choisi.nomGenerique} · ${choisi.dosage.orEmpty()}", color = TextMuted,
                 fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp))
+
+            val active = choisi.id in state.alertes
+            OutlinedButton(
+                onClick = { viewModel.toggleAlerte(choisi.id) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (active) "Désactiver l'alerte" else "🔔 M'alerter")
+            }
+            state.alerteError?.let { Text(it, color = RedClosed, fontSize = 12.sp) }
+            Spacer(Modifier.height(8.dp))
         }
 
         state.error?.let { Text(it, color = RedClosed, fontSize = 13.sp) }

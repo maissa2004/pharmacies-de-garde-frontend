@@ -31,6 +31,7 @@ import tn.pharmaciesdegarde.viewmodel.SessionViewModel
 import tn.pharmaciesdegarde.ui.screens.ModerationScreen
 import tn.pharmaciesdegarde.ui.screens.ErreursAdminScreen
 import tn.pharmaciesdegarde.ui.screens.MaRueScreen
+import tn.pharmaciesdegarde.ui.screens.NotificationsScreen
 
 @Composable
 fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
@@ -93,7 +94,9 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                     }
                 },
                 onFavorisClick = { navController.navigate("favoris") },
-
+                onNotificationsClick = {
+                    navController.navigate("notifications")
+                }
             )
         }
 
@@ -134,6 +137,7 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 },
                 onMaPharmacieClick = { navController.navigate("ma-pharmacie") },
                 onStockClick = { navController.navigate("stock") },
+
                 onMedicamentsClick = { navController.navigate("recherche-medicament") }
             )
         }
@@ -194,6 +198,12 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
 
         composable("favoris") {
             MaRueScreen(
+                onBack = { navController.popBackStack() },
+                onPharmacieClick = { id -> navController.navigate("pharmacie/$id") }
+            )
+        }
+        composable("notifications") {
+            NotificationsScreen(
                 onBack = { navController.popBackStack() },
                 onPharmacieClick = { id -> navController.navigate("pharmacie/$id") }
             )

@@ -54,6 +54,7 @@ import tn.pharmaciesdegarde.viewmodel.ALL_REGIONS
 import tn.pharmaciesdegarde.viewmodel.DEFAULT_REGION
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Notifications
 
 private val HOME_HOUR = DateTimeFormatter.ofPattern("HH:mm")
 private val HOME_DAY_HOUR = DateTimeFormatter.ofPattern("dd/MM HH:mm")
@@ -88,7 +89,9 @@ fun HomeScreen(
     onRechercheMedicamentClick: () -> Unit = {},
     onLogout: () -> Unit,
     onFavorisClick: () -> Unit = {},
-    viewModel: GardesViewModel = hiltViewModel()
+    onNotificationsClick: () -> Unit = {},
+    viewModel: GardesViewModel = hiltViewModel(),
+
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // recharge les gardes quand l'utilisateur revient sur l'accueil
@@ -210,6 +213,14 @@ fun HomeScreen(
                             Icons.Default.Favorite,
                             contentDescription = "Mes favoris",
                             tint = GreenPharmacy,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    IconButton(onClick = onNotificationsClick) {
+                        Icon(
+                            Icons.Default.Notifications,
+                            contentDescription = "Notifications",
+                            tint = TextMuted,
                             modifier = Modifier.size(22.dp)
                         )
                     }

@@ -20,7 +20,9 @@ data class RechercheUiState(
     val pharmacies: List<PharmacieStockDto> = emptyList(),
     val loadingPharmacies: Boolean = false,
     val error: String? = null,
-    val signalementMessage: String? = null
+    val signalementMessage: String? = null,
+    val alertes: Set<Long> = emptySet(),      // ajouté
+    val alerteError: String? = null
 )
 
 @HiltViewModel
@@ -42,6 +44,7 @@ class RechercheMedicamentViewModel @Inject constructor(
     }
 
     fun selectMedicament(m: MedicamentDto) {
+        loadAlertes()
         _state.update { it.copy(selectedMedicament = m, loadingPharmacies = true, pharmacies = emptyList()) }
         viewModelScope.launch {
             repo.pharmacies(m.id)
@@ -63,4 +66,20 @@ class RechercheMedicamentViewModel @Inject constructor(
     }
 
     fun clearMessage() { _state.update { it.copy(signalementMessage = null) } }
+
+    fun loadAlertes() {
+        viewModelScope.launch {
+            repo.mesAlertes().onSuccess { ids -> _state.update { it.copy(alertes = ids.toSet()) } }
+        }
+    }
+
+    fun toggleAlerte(id: Long) {
+        viewModelScope.launch {
+            val active = id in _state.value.alertes
+            val result = if (active) repo.desactiverAlerte(id) else repo.activerAlerte(id)
+            result
+                .onSuccess { _state.update { it.copy(alertes = if (active) it.alertes - id else it.alertes + id, alerteError = null) } }
+                .onFailure { e -> _state.update { it.copy(alerteError = e.message) } }
+        }
+    }
 }
