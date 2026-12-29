@@ -214,7 +214,7 @@ private fun DrawScope.gribouillis(x: Float, y: Float, largeur: Float) {
         moveTo(x, y)
         repeat(4) { i ->
             val haut = if (i % 2 == 0) -pas / 2 else pas / 2
-            quadraticBezierTo(x + pas * i + pas / 2, y + haut, x + pas * (i + 1), y)
+            quadraticTo(x + pas * i + pas / 2, y + haut, x + pas * (i + 1), y)
         }
     }
     drawPath(chemin, RedClosed, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
