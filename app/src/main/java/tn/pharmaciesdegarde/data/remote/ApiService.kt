@@ -74,6 +74,7 @@ interface ApiService {
 
     @POST("api/admin/pharmaciens/{id}/valider")
     suspend fun validerPharmacien(@Path("id") id: Long, @Body body: ValiderRequest): PharmacienDto
+
     @POST("api/admin/pharmaciens/{id}/refuser")
     suspend fun refuserPharmacien(@Path("id") id: Long, @Body body: RefusRequest): PharmacienDto
 
@@ -153,10 +154,14 @@ interface ApiService {
     suspend fun getErreurs(): List<ErreurAdminDto>
 
     @POST("api/admin/erreurs/{id}/{decision}")
-    suspend fun deciderErreur(@Path("id") id: Long, @Path("decision") decision: String): Map<String, String>
+    suspend fun deciderErreur(
+        @Path("id") id: Long,
+        @Path("decision") decision: String
+    ): Map<String, String>
 
     @PUT("api/admin/gardes/{id}")
     suspend fun updateGarde(@Path("id") id: Long, @Body body: GardeRequest): GardeDto
+
     @DELETE("api/admin/gardes/{id}")
     suspend fun deleteGarde(@Path("id") id: Long)
 
@@ -180,4 +185,10 @@ interface ApiService {
 
     @GET("api/notifications")
     suspend fun getNotifications(): List<NotificationDto>
+
+    @Multipart
+    @POST("api/admin/gardes/import")
+    suspend fun importerGardes(@Part file: MultipartBody.Part): ImportResultDto
 }
+
+
