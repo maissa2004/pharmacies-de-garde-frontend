@@ -168,4 +168,16 @@ interface ApiService {
 
     @DELETE("api/favoris/{id}")
     suspend fun retirerFavori(@Path("id") id: Long): Map<String, String>
+
+    @POST("api/alertes/{id}")
+    suspend fun activerAlerte(@Path("id") id: Long): Map<String, String>
+
+    @DELETE("api/alertes/{id}")
+    suspend fun desactiverAlerte(@Path("id") id: Long)
+
+    @GET("api/alertes")
+    suspend fun getMesAlertes(): List<Long>
+
+    @GET("api/notifications")
+    suspend fun getNotifications(): List<NotificationDto>
 }
