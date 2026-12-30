@@ -93,5 +93,8 @@ class SessionViewModel @Inject constructor(private val tokenStore: TokenStore) :
     val nom: StateFlow<String> = tokenStore.nom.map { it ?: "" }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
+    val email: StateFlow<String> = tokenStore.email.map { it ?: "" }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
     fun logout() = viewModelScope.launch { tokenStore.clear() }
 }

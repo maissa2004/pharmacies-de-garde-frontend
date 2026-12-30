@@ -32,7 +32,7 @@ AuthRepository @Inject constructor(
 
     private suspend fun call(block: suspend () -> AuthResponse): Result<String> = try {
         val r = block()
-        tokenStore.save(r.token, r.nom, r.role)
+        tokenStore.save(r.token, r.nom, r.role, r.email)
         Result.success(r.role)
     } catch (e: HttpException) {
         val msg = e.response()?.errorBody()?.string()
