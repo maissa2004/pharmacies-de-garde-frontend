@@ -22,4 +22,12 @@ object LanguageManager {
         prefs(activity).edit().putString("code", code).apply()
         activity.recreate()
     }
+
+    fun reinitialiser(context: Context) {
+        val current = prefs(context).getString("code", "fr")
+        prefs(context).edit().putString("code", "fr").apply()
+        if (current != "fr") {
+            (context as? Activity)?.recreate()
+        }
+    }
 }

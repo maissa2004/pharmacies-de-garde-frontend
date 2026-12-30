@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -12,6 +13,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import tn.pharmaciesdegarde.ui.LanguageManager
 import tn.pharmaciesdegarde.ui.screens.CentreControleScreen
 import tn.pharmaciesdegarde.ui.screens.DemandesPharmaciensScreen
 import tn.pharmaciesdegarde.ui.screens.GardesScreen
@@ -46,6 +48,14 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
     val startDestination = start ?: return
 
     val navController = rememberNavController()
+    val context = LocalContext.current
+
+    val performLogout: () -> Unit = {
+        session.logout {
+            LanguageManager.reinitialiser(context)
+            navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
+        }
+    }
 
     val onTab: (UserTab) -> Unit = { tab ->
         if (tab == UserTab.ACCUEIL) navController.popBackStack("home", inclusive = false)
@@ -138,10 +148,7 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
         composable("pharmacien") {
             PharmacienHomeScreen(
                 nom = nom,
-                onLogout = {
-                    session.logout()
-                    navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
-                },
+                onLogout = performLogout,
                 onMaPharmacieClick = { navController.navigate("ma-pharmacie") },
                 onStockClick = { navController.navigate("stock") },
 
@@ -165,10 +172,7 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
             CentreControleScreen(
                 onPharmaciesClick = { navController.navigate("pharmacies") },
                 onAdministration = { navController.navigate("gestion") { launchSingleTop = true } },
-                onLogout = {
-                    session.logout()
-                    navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
-                }
+                onLogout = performLogout
             )
         }
         composable("gestion") {
@@ -216,10 +220,7 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
             )
         }
         composable("profil") {
-            ProfilScreen(nom = nom, email = email, onSelect = onTab, onLogout = {
-                session.logout()
-                navController.navigate("welcome") { popUpTo(0) { inclusive = true } }
-            })
+            ProfilScreen(nom = nom, email = email, onSelect = onTab, onLogout = performLogout)
         }
     }
 
