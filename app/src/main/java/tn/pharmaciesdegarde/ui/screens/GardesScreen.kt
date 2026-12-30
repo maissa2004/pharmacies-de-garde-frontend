@@ -75,10 +75,12 @@ fun GardesScreen(
     onBack: () -> Unit,
     onAccueil: () -> Unit,
     onAdministration: () -> Unit,
+    onProfil: () -> Unit = {},
+    openAddInitially: Boolean = false,
     viewModel: GardesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showAdd by rememberSaveable { mutableStateOf(openAddInitially) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editing = state.gardes.find { it.id == editingId }
     var showRegions by rememberSaveable { mutableStateOf(false) }
@@ -103,9 +105,9 @@ fun GardesScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { AdminHeader(title = "Plannings de garde", onBack = onBack) },
-        bottomBar = { AdminBottomBar(AdminTab.ADMINISTRATION, onAccueil, onAdministration) }
+        bottomBar = { AdminBottomBar(AdminTab.ADMINISTRATION, onAccueil, onAdministration, onProfil) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
 
@@ -139,6 +141,14 @@ fun GardesScreen(
             }
 
             Spacer(Modifier.height(12.dp))
+
+            if (state.isOffline) {
+                OfflineBanner(
+                    cachedAt = state.cachedAt,
+                    onRetry = viewModel::loadGardes
+                )
+                Spacer(Modifier.height(12.dp))
+            }
 
             when {
                 state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {

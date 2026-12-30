@@ -2,20 +2,24 @@
 package tn.pharmaciesdegarde.viewmodel
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import tn.pharmaciesdegarde.data.local.GardeAlertStore
 import tn.pharmaciesdegarde.data.remote.GardeDto
 import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import tn.pharmaciesdegarde.data.remote.TypeGarde
 import tn.pharmaciesdegarde.data.repository.GardeRepository
 import tn.pharmaciesdegarde.data.repository.PharmacieRepository
+import tn.pharmaciesdegarde.notifications.GardeNotificationHelper
 import java.time.LocalDate
 
 const val ALL_REGIONS = "Toutes les régions"
@@ -31,13 +35,17 @@ data class GardesUiState(
     val pharmacies: List<PharmacieDto> = emptyList(),
     val saving: Boolean = false,
     val error: String? = null,
-    val formError: String? = null
+    val formError: String? = null,
+    val isOffline: Boolean = false,
+    val cachedAt: Long? = null
 )
 
 @HiltViewModel
 class GardesViewModel @Inject constructor(
     private val gardeRepo: GardeRepository,
-    private val pharmacieRepo: PharmacieRepository
+    private val pharmacieRepo: PharmacieRepository,
+    private val alertStore: GardeAlertStore,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GardesUiState())
@@ -47,6 +55,11 @@ class GardesViewModel @Inject constructor(
 
     private fun loadPharmacies() {
         viewModelScope.launch {
+            pharmacieRepo.listCached()?.let { cached ->
+                if (_state.value.pharmacies.isEmpty()) {
+                    _state.update { it.copy(pharmacies = cached.items) }
+                }
+            }
             pharmacieRepo.list().onSuccess { list -> _state.update { it.copy(pharmacies = list) } }
         }
     }
@@ -58,15 +71,48 @@ class GardesViewModel @Inject constructor(
 
     fun loadGardes() {
         val g = _state.value.gouvernorat
+        val regionParam = g.takeUnless { it == ALL_REGIONS }
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
-            gardeRepo.list(g.takeUnless { it == ALL_REGIONS })
+            val cached = gardeRepo.listCached(regionParam)
+            if (cached != null) {
+                _state.update {
+                    if (it.gouvernorat == g) it.copy(
+                        loading = false,
+                        gardes = cached.items,
+                        cachedAt = cached.savedAt,
+                        error = null
+                    ) else it
+                }
+            } else {
+                _state.update { it.copy(loading = true, error = null) }
+            }
+
+            gardeRepo.list(regionParam)
                 .onSuccess { list ->
+                    viewModelScope.launch {
+                        GardeNotificationHelper.checkAndNotify(context, list, alertStore)
+                    }
                     // ignore une réponse arrivée après un changement de région
-                    _state.update { if (it.gouvernorat == g) it.copy(loading = false, gardes = list) else it }
+                    _state.update {
+                        if (it.gouvernorat == g) it.copy(
+                            loading = false,
+                            gardes = list,
+                            isOffline = false,
+                            cachedAt = null,
+                            error = null
+                        ) else it
+                    }
                 }
                 .onFailure { e ->
-                    _state.update { if (it.gouvernorat == g) it.copy(loading = false, error = e.message) else it }
+                    _state.update {
+                        if (it.gouvernorat == g) {
+                            if (cached != null || it.gardes.isNotEmpty()) {
+                                it.copy(loading = false, isOffline = true, error = null)
+                            } else {
+                                it.copy(loading = false, isOffline = false, error = e.message)
+                            }
+                        } else it
+                    }
                 }
         }
     }
@@ -150,10 +196,10 @@ class GardesViewModel @Inject constructor(
             _state.value.gardes.firstOrNull { it.pharmacie.id == id }?.let {
                 onResult(it.pharmacie); return@launch
             }
-            // 2) otherwise ask the API
+            // 2) ask the API, fallback to offline cache on failure
             pharmacieRepo.getById(id)
                 .onSuccess { onResult(it) }
-                .onFailure { onResult(null) }
+                .onFailure { onResult(pharmacieRepo.getCachedById(id)) }
         }
     }
     fun clearFormError() { _state.update { it.copy(formError = null) } }
@@ -162,6 +208,12 @@ class GardesViewModel @Inject constructor(
 
     fun setUserLocation(lat: Double, lng: Double) {
         _state.update { it.copy(userLocation = UserLocation(lat, lng)) }
+        viewModelScope.launch {
+            val cfg = alertStore.getConfig()
+            if (cfg.enabled) {
+                alertStore.saveConfig(cfg.copy(userLat = lat, userLng = lng))
+            }
+        }
     }
 
     fun clearUserLocation() { _state.update { it.copy(userLocation = null) } }

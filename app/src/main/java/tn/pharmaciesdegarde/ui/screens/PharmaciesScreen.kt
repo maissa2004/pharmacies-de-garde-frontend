@@ -51,11 +51,12 @@ import androidx.compose.material.icons.filled.Check
 @Composable
 fun PharmaciesScreen(
     onBack: () -> Unit,
+    openAddInitially: Boolean = false,
     viewModel: PharmaciesViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showAdd by rememberSaveable { mutableStateOf(openAddInitially) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editing = state.pharmacies.find { it.id == editingId }
 
@@ -131,6 +132,14 @@ fun PharmaciesScreen(
             }
 
             Spacer(Modifier.height(12.dp))
+
+            if (state.isOffline) {
+                OfflineBanner(
+                    cachedAt = state.cachedAt,
+                    onRetry = viewModel::load
+                )
+                Spacer(Modifier.height(12.dp))
+            }
 
             when {
                 state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {

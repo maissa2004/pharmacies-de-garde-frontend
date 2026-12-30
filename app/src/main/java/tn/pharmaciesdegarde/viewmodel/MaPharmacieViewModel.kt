@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tn.pharmaciesdegarde.data.remote.GardeDto
 import tn.pharmaciesdegarde.data.remote.PharmacieDto
+import tn.pharmaciesdegarde.data.remote.TypeGarde
 import tn.pharmaciesdegarde.data.repository.PharmacienRepository
+import java.io.File
+import java.time.LocalDateTime
 import javax.inject.Inject
 
 data class MaPharmacieUiState(
@@ -91,4 +94,110 @@ class MaPharmacieViewModel @Inject constructor(
     }
 
     fun clearMessage() { _state.update { it.copy(message = null) } }
+
+    fun addGarde(
+        debut: LocalDateTime?,
+        fin: LocalDateTime?,
+        type: TypeGarde?,
+        onSuccess: () -> Unit
+    ) {
+        if (debut == null || fin == null || type == null) {
+            _state.update { it.copy(error = "Remplissez tous les champs") }
+            return
+        }
+        if (!fin.isAfter(debut)) {
+            _state.update { it.copy(error = "La date de fin doit être postérieure à la date de début") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, error = null) }
+            pharmacienRepo.addMaGarde(debut, fin, type)
+                .onSuccess { created ->
+                    _state.update { s ->
+                        s.copy(
+                            saving = false,
+                            gardes = (s.gardes + created).sortedBy { it.dateDebut },
+                            message = "Garde ajoutée. L'administrateur a été notifié."
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure { e -> _state.update { it.copy(saving = false, error = e.message) } }
+        }
+    }
+
+    fun updateGarde(
+        id: Long,
+        debut: LocalDateTime?,
+        fin: LocalDateTime?,
+        type: TypeGarde?,
+        onSuccess: () -> Unit
+    ) {
+        if (debut == null || fin == null || type == null) {
+            _state.update { it.copy(error = "Remplissez tous les champs") }
+            return
+        }
+        if (!fin.isAfter(debut)) {
+            _state.update { it.copy(error = "La date de fin doit être postérieure à la date de début") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, error = null) }
+            pharmacienRepo.updateMaGarde(id, debut, fin, type)
+                .onSuccess { updated ->
+                    _state.update { s ->
+                        s.copy(
+                            saving = false,
+                            gardes = s.gardes.map { if (it.id == updated.id) updated else it }
+                                .sortedBy { it.dateDebut },
+                            message = "Garde modifiée. L'administrateur a été notifié."
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure { e -> _state.update { it.copy(saving = false, error = e.message) } }
+        }
+    }
+
+    fun updatePhoto(file: File) {
+        val p = _state.value.pharmacie ?: return
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, error = null) }
+            pharmacienRepo.uploadPhoto(file)
+                .onSuccess { url ->
+                    pharmacienRepo.updateMaPharmacie(
+                        nom = p.nom,
+                        adresse = p.adresse,
+                        telephone = p.telephone,
+                        lat = p.latitude,
+                        lng = p.longitude,
+                        horaires = p.horaires,
+                        photo = url
+                    ).onSuccess { updated ->
+                        _state.update { it.copy(saving = false, pharmacie = updated, message = "Photo mise à jour") }
+                    }.onFailure { e ->
+                        _state.update { it.copy(saving = false, error = e.message) }
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(saving = false, error = e.message) } }
+        }
+    }
+
+    fun deleteGarde(id: Long, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, error = null) }
+            pharmacienRepo.deleteMaGarde(id)
+                .onSuccess {
+                    _state.update { s ->
+                        s.copy(
+                            saving = false,
+                            gardes = s.gardes.filterNot { it.id == id },
+                            message = "Garde supprimée. L'administrateur a été notifié."
+                        )
+                    }
+                    onSuccess()
+                }
+                .onFailure { e -> _state.update { it.copy(saving = false, error = e.message) } }
+        }
+    }
 }

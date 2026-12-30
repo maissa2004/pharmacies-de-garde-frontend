@@ -27,7 +27,7 @@ enum class UserTab(@StringRes val label: Int, val icon: ImageVector) {
 
 @Composable
 fun UserBottomBar(selected: UserTab, onSelect: (UserTab) -> Unit) {
-    NavigationBar(containerColor = Color.White) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         UserTab.entries.forEach { tab ->
             NavigationBarItem(
                 selected = tab == selected,
@@ -38,8 +38,8 @@ fun UserBottomBar(selected: UserTab, onSelect: (UserTab) -> Unit) {
                     selectedIconColor = GreenPharmacy,
                     selectedTextColor = GreenPharmacy,
                     indicatorColor = GreenSoft,
-                    unselectedIconColor = TextMuted,
-                    unselectedTextColor = TextMuted
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         }

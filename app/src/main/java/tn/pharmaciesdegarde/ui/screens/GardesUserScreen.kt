@@ -105,7 +105,7 @@ fun GardesUserScreen(
         if (isToday && onlyOpen) visible.filter { it.isOngoing(now) } else visible
     }
 
-    Scaffold(containerColor = BackgroundLight) { padding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,6 +164,14 @@ fun GardesUserScreen(
             }
 
             Spacer(Modifier.height(12.dp))
+
+            if (state.isOffline) {
+                OfflineBanner(
+                    cachedAt = state.cachedAt,
+                    onRetry = viewModel::loadGardes
+                )
+                Spacer(Modifier.height(12.dp))
+            }
 
             if (isToday && !state.loading && state.error == null) {
                 Text(

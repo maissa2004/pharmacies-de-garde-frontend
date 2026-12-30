@@ -1,5 +1,11 @@
 package tn.pharmaciesdegarde.ui.screens
 
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,11 +13,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +32,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -30,7 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.data.remote.PharmacieStockDto
 import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.RechercheMedicamentViewModel
@@ -65,9 +79,53 @@ fun RechercheMedicamentScreen(
     viewModel: RechercheMedicamentViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
+    var nearMe by rememberSaveable { mutableStateOf(false) }
+    var userLat by remember { mutableStateOf<Double?>(null) }
+    var userLng by remember { mutableStateOf<Double?>(null) }
     val choisi = state.selectedMedicament
     val focus = remember { FocusRequester() }
+
+    fun locateUser() {
+        scope.launch {
+            val found = fetchLocation(context)
+            if (found != null) {
+                userLat = found.latitude
+                userLng = found.longitude
+                nearMe = true
+            }
+        }
+    }
+
+    val gpsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        if (granted.values.any { it }) locateUser()
+    }
+
+    val voicePrompt = stringResource(R.string.recherche_vocale)
+    val voiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                query = spoken
+            }
+        }
+    }
+
+    fun startVoiceSearch() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, voicePrompt)
+        }
+        runCatching { voiceLauncher.launch(intent) }
+    }
 
     // résultats pendant la frappe, sans bouton
     LaunchedEffect(query) {
@@ -102,6 +160,13 @@ fun RechercheMedicamentScreen(
                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
                     Icon(Icons.Default.Close, contentDescription = "Effacer", tint = TextMuted)
                 }
+                IconButton(onClick = { startVoiceSearch() }) {
+                    Icon(
+                        Icons.Default.Mic,
+                        contentDescription = stringResource(R.string.recherche_vocale),
+                        tint = PrimaryBlue
+                    )
+                }
             }
             // fine ligne de chargement : la liste ne saute pas à chaque lettre
             Box(Modifier.fillMaxWidth().height(12.dp).padding(horizontal = 24.dp), Alignment.Center) {
@@ -117,6 +182,43 @@ fun RechercheMedicamentScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (active) "Désactiver l'alerte" else "🔔 M'alerter")
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (nearMe) GreenPharmacy else Color.White)
+                    .border(1.dp, if (nearMe) GreenPharmacy else BorderLine, RoundedCornerShape(20.dp))
+                    .clickable {
+                        if (nearMe) {
+                            nearMe = false
+                        } else if (hasLocationPermission(context)) {
+                            locateUser()
+                        } else {
+                            gpsLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    Icons.Default.MyLocation,
+                    contentDescription = null,
+                    tint = if (nearMe) Color.White else PrimaryBlue,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    stringResource(R.string.pres_de_moi),
+                    color = if (nearMe) Color.White else PrimaryBlue,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
             state.alerteError?.let { Text(it, color = RedClosed, fontSize = 12.sp) }
             Spacer(Modifier.height(8.dp))
@@ -141,10 +243,27 @@ fun RechercheMedicamentScreen(
             state.loadingPharmacies -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = GreenPharmacy)
             state.pharmacies.isEmpty() && state.error == null ->
                 Text("Aucune pharmacie n’a ce médicament en stock.", color = TextMuted, fontSize = 13.sp)
-            else -> LazyColumn {
-                items(state.pharmacies, key = { it.pharmacieId }) { p ->
-                    LignePharmacie(p) { type -> viewModel.signaler(choisi.id, p.pharmacieId, type) }
-                    HorizontalDivider(color = BorderLine)
+            else -> {
+                val sortedPharmacies = remember(state.pharmacies, nearMe, userLat, userLng) {
+                    if (nearMe && userLat != null && userLng != null) {
+                        state.pharmacies.sortedWith(
+                            compareByDescending<PharmacieStockDto> {
+                                it.statut in listOf("DE_GARDE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE")
+                            }.thenBy { p ->
+                                if (p.latitude == 0.0 && p.longitude == 0.0) Double.MAX_VALUE
+                                else stockDistanceKm(userLat!!, userLng!!, p.latitude, p.longitude)
+                            }
+                        )
+                    } else state.pharmacies
+                }
+                LazyColumn {
+                    items(sortedPharmacies, key = { it.pharmacieId }) { p ->
+                        val distLabel = if (nearMe && userLat != null && userLng != null && (p.latitude != 0.0 || p.longitude != 0.0)) {
+                            formatDistance(stockDistanceKm(userLat!!, userLng!!, p.latitude, p.longitude))
+                        } else null
+                        LignePharmacie(p, distLabel) { type -> viewModel.signaler(choisi.id, p.pharmacieId, type) }
+                        HorizontalDivider(color = BorderLine)
+                    }
                 }
             }
         }
@@ -160,13 +279,28 @@ fun RechercheMedicamentScreen(
     }
 }
 
+private fun stockDistanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+    val r = 6371.0
+    val dLat = Math.toRadians(lat2 - lat1)
+    val dLng = Math.toRadians(lng2 - lng1)
+    val a = sin(dLat / 2).pow(2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLng / 2).pow(2)
+    return 2 * r * asin(sqrt(a))
+}
+
 @Composable
-private fun LignePharmacie(p: PharmacieStockDto, onSignaler: (String) -> Unit) {
+private fun LignePharmacie(p: PharmacieStockDto, distance: String? = null, onSignaler: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(p.pharmacieNom, color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("${p.ville}, ${p.gouvernorat}", color = TextMuted, fontSize = 12.sp)
+                Text(
+                    buildString {
+                        if (distance != null) append("$distance · ")
+                        append("${p.ville}, ${p.gouvernorat}")
+                    },
+                    color = TextMuted,
+                    fontSize = 12.sp
+                )
             }
             Text("${p.quantite} en stock", color = GreenPharmacy, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }

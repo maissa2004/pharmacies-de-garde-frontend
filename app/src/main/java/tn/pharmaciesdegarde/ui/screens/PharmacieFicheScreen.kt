@@ -2,6 +2,7 @@
 package tn.pharmaciesdegarde.ui.screens
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,6 +42,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
+import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.data.remote.GardeDto
 import tn.pharmaciesdegarde.data.remote.MedicamentStockDto
 import tn.pharmaciesdegarde.data.remote.PharmacieDto
@@ -172,8 +176,23 @@ fun PharmacieFicheScreen(
                     .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(20.dp))
                     .padding(16.dp)
             ) {
-                StatutBadge(pharmacie.statut)
+                StatutBadge(pharmacie.statut, pharmacie.statutJusqua)
                 ConfianceBadge(pharmacie.confiance, pharmacie.verificationRequise, detail = true)
+                val verifText = when {
+                    !pharmacie.statutJusqua.isNullOrBlank() ->
+                        stringResource(R.string.derniere_verif_jusqua, momentCourt(pharmacie.statutJusqua))
+                    pharmacie.statut in listOf("DE_GARDE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE") ->
+                        stringResource(R.string.derniere_verif_officielle)
+                    else -> stringResource(R.string.derniere_verif_appeler)
+                }
+                Text(
+                    verifText,
+                    color = if (pharmacie.statut in listOf("DE_GARDE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE"))
+                        GreenPharmacy else TextMuted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -206,6 +225,22 @@ fun PharmacieFicheScreen(
                     }
                     ActionButton("Itinéraire", Icons.Default.Directions, Modifier.weight(1f)) {
                         openInMaps(context, pharmacie)
+                    }
+                    val shareText = stringResource(
+                        R.string.partager_fiche_texte,
+                        pharmacie.nom,
+                        pharmacie.adresse,
+                        pharmacie.ville,
+                        pharmacie.telephone,
+                        pharmacie.latitude.toString(),
+                        pharmacie.longitude.toString()
+                    )
+                    ActionButton(stringResource(R.string.partager), Icons.Default.Share, Modifier.weight(1f)) {
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, pharmacie.nom))
                     }
                 }
                 Spacer(Modifier.height(16.dp))

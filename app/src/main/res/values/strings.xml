@@ -98,4 +98,63 @@
         <item>Tunis</item>
         <item>Zaghouan</item>
     </string-array>
+    <string name="mode_hors_connexion">Mode hors connexion</string>
+    <string name="donnees_en_cache">Dernières données enregistrées affichées</string>
+    <string name="donnees_en_cache_a">Dernières données enregistrées (%1$s)</string>
+    <string name="notif_channel_gardes">Pharmacies de garde</string>
+    <string name="notif_channel_gardes_desc">Alertes sur les pharmacies de garde de votre quartier</string>
+    <string name="notif_garde_quartier_titre">Pharmacie de garde dans votre quartier</string>
+    <string name="notif_garde_quartier_msg">%1$s (%2$s) est de garde de %3$s à %4$s</string>
+    <string name="alerte_quartier_titre">Alertes de garde · Mon quartier</string>
+    <string name="alerte_quartier_off_desc">Appuyez pour recevoir une alerte pour votre quartier</string>
+    <string name="alerte_quartier_on_desc">Actif : %1$s</string>
+    <string name="activer_alertes_quartier">Recevoir les alertes de mon quartier</string>
+    <string name="quartier_ou_ville">Quartier ou ville</string>
+    <string name="quartier_placeholder">Ex. La Marsa, Menzah, Ennasr…</string>
+    <string name="utiliser_position_gps">Utiliser ma position GPS (5 km)</string>
+    <string name="gps_actif_rayon">Position GPS active (rayon 5 km)</string>
+    <string name="position_gps_enregistree">Position GPS enregistrée</string>
+    <string name="chargement_impossible">Chargement impossible</string>
+    <string name="aujourd_hui">Aujourd’hui</string>
+    <string name="hier">Hier</string>
+    <string name="plus_tot">Plus tôt</string>
+    <string name="precedent">Retour</string>
+    <string name="aucune_notification">Aucune notification</string>
+    <string name="gouvernorat">Gouvernorat</string>
+    <string name="enregistrer">Enregistrer</string>
+    <string name="theme_app">Thème</string>
+    <string name="theme_clair">Mode clair</string>
+    <string name="theme_sombre">Mode sombre</string>
+    <string name="theme_systeme">Réglage du téléphone</string>
+    <string name="parametres_sub">Thème et langue</string>
+    <string name="profil_parametres">Profil et paramètres</string>
+    <string name="espace_admin">Espace administrateur</string>
+    <string name="espace_pharmacien">Espace pharmacien</string>
+    <string name="admin_tab_moderation">Modération</string>
+    <string name="admin_tab_rapports">Rapports</string>
+    <string name="admin_tab_administration">Administration</string>
+    <string name="kpi_pharmacies">Pharmacies</string>
+    <string name="kpi_gardes_jour">Gardes actives</string>
+    <string name="kpi_demandes">En attente</string>
+    <string name="section_a_traiter">À traiter</string>
+    <string name="section_gestion">Gestion rapide</string>
+    <string name="tout_est_a_jour">Tout est à jour</string>
+    <string name="aucune_tache_attente">Aucune demande ni signalement en attente.</string>
+    <string name="actions_rapides">Actions rapides</string>
+    <string name="gerer_pharmacies">Gérer les pharmacies</string>
+    <string name="gerer_gardes">Gérer les gardes</string>
+    <string name="urgence_btn">Urgence</string>
+    <string name="urgence_titre">Mode Urgence</string>
+    <string name="urgence_pharmacie_proche">Pharmacie de garde la plus proche</string>
+    <string name="urgence_aucune_pharmacie">Aucune pharmacie de garde ouverte trouvée.</string>
+    <string name="urgence_numeros_tunisie">Numéros d’urgence (Tunisie)</string>
+    <string name="urgence_samu">SAMU · Urgences médicales</string>
+    <string name="urgence_police">Police secours</string>
+    <string name="urgence_protection">Protection civile</string>
+    <string name="partager">Partager</string>
+    <string name="partager_fiche_texte">%1$s\n%2$s, %3$s\nTél : %4$s\nhttps://www.google.com/maps/search/?api=1&amp;query=%5$s,%6$s</string>
+    <string name="recherche_vocale">Recherche vocale</string>
+    <string name="derniere_verif_jusqua">Vérifiée · jusqu’à %1$s</string>
+    <string name="derniere_verif_officielle">Statut officiel vérifié</string>
+    <string name="derniere_verif_appeler">Appelez pour confirmer l’ouverture</string>
 </resources>

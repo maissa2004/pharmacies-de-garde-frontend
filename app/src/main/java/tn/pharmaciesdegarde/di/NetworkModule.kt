@@ -15,6 +15,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import tn.pharmaciesdegarde.data.local.TokenStore
 import tn.pharmaciesdegarde.data.remote.ApiService
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Module
@@ -24,7 +25,11 @@ object NetworkModule {
     private const val BASE_URL = "http://192.168.8.9:8081/"
     @Provides
     @Singleton
-    fun provideJson(): Json = Json { ignoreUnknownKeys = true; isLenient = true }
+    fun provideJson(): Json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        coerceInputValues = true
+    }
 
     @Provides @Singleton
     fun provideOkHttp(tokenStore: TokenStore): OkHttpClient {
@@ -37,7 +42,13 @@ object NetworkModule {
             else chain.request()
             chain.proceed(request)
         }
-        return OkHttpClient.Builder().addInterceptor(auth).addInterceptor(logging).build()
+        return OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
+            .addInterceptor(auth)
+            .addInterceptor(logging)
+            .build()
     }
 
     @Provides

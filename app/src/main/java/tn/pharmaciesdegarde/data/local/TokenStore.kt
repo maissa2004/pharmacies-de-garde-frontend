@@ -30,5 +30,8 @@ class TokenStore @Inject constructor(@ApplicationContext private val context: Co
     suspend fun save(token: String, nom: String, role: String, email: String) {
         context.authDataStore.edit { it[TOKEN] = token; it[NOM] = nom; it[ROLE] = role; it[EMAIL] = email }
     }
+    suspend fun updateNom(nom: String) {
+        context.authDataStore.edit { it[NOM] = nom }
+    }
     suspend fun clear() = context.authDataStore.edit { it.clear() }
 }

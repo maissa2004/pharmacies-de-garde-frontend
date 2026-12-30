@@ -1,6 +1,7 @@
 package tn.pharmaciesdegarde.ui.screens
 
 import android.app.Activity
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,52 +31,89 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.ui.LanguageManager
 import tn.pharmaciesdegarde.ui.theme.*
+import tn.pharmaciesdegarde.viewmodel.SessionViewModel
 
 @Composable
 fun ProfilScreen(
     nom: String,
     email: String,
-    onSelect: (UserTab) -> Unit,
+    onSelect: (UserTab) -> Unit = {},
     onLogout: () -> Unit,
-    onNotificationsClick: () -> Unit = {}
+    onNotificationsClick: () -> Unit = {},
+    onBack: () -> Unit = { onSelect(UserTab.ACCUEIL) },
+    @StringRes espaceLabelRes: Int = R.string.mon_espace,
+    showUserOnlyItems: Boolean = true,
+    bottomBar: @Composable () -> Unit = { UserBottomBar(UserTab.PROFIL, onSelect) },
+    sessionViewModel: SessionViewModel = hiltViewModel()
 ) {
     var choixLangue by remember { mutableStateOf(false) }
+    var choixTheme by remember { mutableStateOf(false) }
+    var showInfosDialog by remember { mutableStateOf(false) }
+    val themeMode by ThemeManager.mode.collectAsStateWithLifecycle()
+    val isDark = LocalIsDarkTheme.current
+
     val initiales = nom.split(" ").filter { it.isNotBlank() }.take(2)
         .joinToString("") { it.first().uppercase() }
+        .ifBlank { "U" }
+
+    val themeLabelRes = when (themeMode) {
+        ThemeMode.LIGHT -> R.string.theme_clair
+        ThemeMode.DARK -> R.string.theme_sombre
+        ThemeMode.SYSTEM -> R.string.theme_systeme
+    }
+    val langueActuelle = LocalConfiguration.current.locales[0].language
+        .takeIf { it == "ar" || it == "en" } ?: "fr"
+    val langueNom = when (langueActuelle) {
+        "ar" -> "العربية"
+        "en" -> "English"
+        else -> "Français"
+    }
 
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
-                Modifier.fillMaxWidth().background(Color.White).statusBarsPadding()
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = { onSelect(UserTab.ACCUEIL) },
-                    modifier = Modifier.border(1.dp, BorderLine, RoundedCornerShape(14.dp))
-                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = TextInk) }
+                    onClick = onBack,
+                    modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 Spacer(Modifier.width(10.dp))
                 Image(
-                    painterResource(R.drawable.logo_pharmacie), contentDescription = null,
+                    painterResource(R.drawable.logo_pharmacie),
+                    contentDescription = null,
                     modifier = Modifier.size(40.dp).clip(CircleShape)
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            stringResource(R.string.titre_app), color = TextMuted,
-                            fontSize = 10.sp, fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Etiquette("MVP", PrimaryBlue)
-                    }
                     Text(
-                        stringResource(R.string.mon_espace), color = TextInk,
-                        fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                        stringResource(R.string.titre_app),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        stringResource(espaceLabelRes),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
                 Box(
@@ -84,19 +122,26 @@ fun ProfilScreen(
                 ) { Icon(Icons.Outlined.Person, contentDescription = null, tint = Color.White) }
             }
         },
-        bottomBar = { UserBottomBar(UserTab.PROFIL, onSelect) }
+        bottomBar = bottomBar
     ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Carte utilisateur
+            // Carte utilisateur (cliquable pour voir / modifier ses informations)
             Row(
-                Modifier.fillMaxWidth()
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
                     .background(
                         Brush.horizontalGradient(listOf(Color(0xFF1B548A), PrimaryBlue)),
                         RoundedCornerShape(20.dp)
                     )
+                    .clickable { showInfosDialog = true }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -109,74 +154,107 @@ fun ProfilScreen(
                     Text(nom.ifBlank { "—" }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(email, color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
                 }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Color.White)
+                Icon(Icons.Outlined.Edit, contentDescription = null, tint = Color.White)
             }
 
-            Section(R.string.mon_application)
-            Bloc {
-                Ligne(Icons.Outlined.NearMe, R.string.localisation, R.string.localisation_detail)
-                Ligne(
-                    Icons.Outlined.Notifications, R.string.notifications, R.string.notifications_detail,
-                    "V2", Color(0xFFB7791F), onClick = onNotificationsClick
-                )
-                Ligne(Icons.Outlined.Schedule, R.string.rappels, R.string.rappels_detail, "V3", Color(0xFF7C3AED))
-                Ligne(
-                    Icons.Outlined.Palette, R.string.parametres, R.string.parametres_detail,
-                    "V3", Color(0xFF7C3AED), onClick = { choixLangue = true }
-                )
+            if (showUserOnlyItems) {
+                Section(R.string.mon_application)
+                Bloc {
+                    Ligne(Icons.Outlined.NearMe, R.string.localisation, R.string.localisation_detail)
+                    Ligne(
+                        Icons.Outlined.Notifications, R.string.notifications, R.string.notifications_detail,
+                        onClick = onNotificationsClick
+                    )
+                }
             }
 
-            Section(R.string.prototype)
+            Section(R.string.parametres)
             Bloc {
-                Ligne(Icons.Outlined.MonitorHeart, R.string.etats, R.string.etats_detail)
-                Ligne(Icons.Outlined.Group, R.string.changer_espace, R.string.changer_espace_detail)
+                Ligne(
+                    icone = Icons.Outlined.DarkMode,
+                    titre = R.string.theme_app,
+                    detailText = stringResource(themeLabelRes),
+                    onClick = { choixTheme = true }
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Ligne(
+                    icone = Icons.Outlined.Language,
+                    titre = R.string.langue,
+                    detailText = langueNom,
+                    onClick = { choixLangue = true }
+                )
             }
 
             Section(R.string.compte)
-            Bloc(Color(0xFFFDECEC)) {
+            Bloc {
+                Ligne(
+                    icone = Icons.Outlined.Person,
+                    titre = R.string.mes_informations,
+                    detailText = nom.ifBlank { email },
+                    onClick = { showInfosDialog = true }
+                )
+            }
+
+            val logoutBg = if (isDark) Color(0xFF3B181C) else Color(0xFFFDECEC)
+            val logoutIconBg = if (isDark) Color(0xFF2B1215) else Color.White
+            Bloc(logoutBg) {
                 Ligne(
                     Icons.Default.Close, R.string.deconnexion, R.string.deconnexion_detail,
-                    teinte = RedClosed, fondIcone = Color.White, onClick = onLogout
+                    teinte = RedClosed, fondIcone = logoutIconBg, onClick = onLogout
                 )
             }
         }
     }
 
+    if (showInfosDialog) {
+        DialogueInfos(
+            nomInitial = nom,
+            email = email,
+            onDismiss = { showInfosDialog = false },
+            onSave = { newNom ->
+                sessionViewModel.updateNom(newNom)
+                showInfosDialog = false
+            }
+        )
+    }
+
+    if (choixTheme) DialogueTheme(themeMode) { choixTheme = false }
     if (choixLangue) DialogueLangue { choixLangue = false }
 }
 
 @Composable
-private fun Section(titre: Int) {
-    Text(stringResource(titre), color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-}
-
-@Composable
-private fun Bloc(fond: Color = Color.White, contenu: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(fond)
-            .border(1.dp, BorderLine, RoundedCornerShape(18.dp)),
-        content = contenu
+private fun Section(@StringRes titre: Int) {
+    Text(
+        stringResource(titre),
+        color = MaterialTheme.colorScheme.onBackground,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.ExtraBold
     )
 }
 
 @Composable
-private fun Etiquette(texte: String, couleur: Color) {
-    Text(
-        texte, color = couleur, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.background(couleur.copy(alpha = 0.1f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+private fun Bloc(
+    fond: Color = MaterialTheme.colorScheme.surface,
+    contenu: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(fond)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp)),
+        content = contenu
     )
 }
 
 @Composable
 private fun Ligne(
     icone: ImageVector,
-    titre: Int,
-    detail: Int,
-    etiquette: String? = null,
-    couleurEtiquette: Color = PrimaryBlue,
+    @StringRes titre: Int,
+    @StringRes detail: Int? = null,
     teinte: Color = PrimaryBlue,
-    fondIcone: Color = PrimaryBlueSoft,
+    fondIcone: Color = if (LocalIsDarkTheme.current) Color(0xFF1A2B3C) else PrimaryBlueSoft,
+    detailText: String? = null,
     onClick: () -> Unit = {}
 ) {
     Row(
@@ -190,15 +268,103 @@ private fun Ligne(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                stringResource(titre), color = if (teinte == RedClosed) RedClosed else TextInk,
-                fontSize = 13.sp, fontWeight = FontWeight.Bold
+                stringResource(titre),
+                color = if (teinte == RedClosed) RedClosed else MaterialTheme.colorScheme.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
             )
-            Text(stringResource(detail), color = TextMuted, fontSize = 11.sp)
+            val sub = detailText ?: detail?.let { stringResource(it) } ?: ""
+            Text(sub, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
-        etiquette?.let { Etiquette(it, couleurEtiquette) }
-        Spacer(Modifier.width(8.dp))
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = TextMuted)
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
+}
+
+@Composable
+private fun DialogueInfos(
+    nomInitial: String,
+    email: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var nom by remember(nomInitial) { mutableStateOf(nomInitial) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mes_informations)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = nom,
+                    onValueChange = { nom = it },
+                    label = { Text(stringResource(R.string.nom)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = false,
+                    label = { Text(stringResource(R.string.email)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(nom) },
+                enabled = nom.trim().length >= 2
+            ) {
+                Text(stringResource(R.string.enregistrer), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun DialogueTheme(current: ThemeMode, onFermer: () -> Unit) {
+    val context = LocalContext.current
+    val options = listOf(
+        ThemeMode.LIGHT to R.string.theme_clair,
+        ThemeMode.DARK to R.string.theme_sombre,
+        ThemeMode.SYSTEM to R.string.theme_systeme
+    )
+
+    AlertDialog(
+        onDismissRequest = onFermer,
+        title = { Text(stringResource(R.string.theme_app)) },
+        text = {
+            Column {
+                options.forEach { (mode, labelRes) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                ThemeManager.setMode(context, mode)
+                                onFermer()
+                            }
+                            .padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(stringResource(labelRes), Modifier.weight(1f))
+                        RadioButton(selected = mode == current, onClick = null)
+                    }
+                }
+            }
+        },
+        confirmButton = {}
+    )
 }
 
 @Composable

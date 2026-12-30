@@ -25,14 +25,16 @@ fun GestionServiceScreen(
     onPharmaciesClick: () -> Unit,
     onGardesClick: () -> Unit,
     onAccueil: () -> Unit,
+    onProfil: () -> Unit = {},
     onDemandesClick: () -> Unit,
     onModerationClick: () -> Unit,
-    onErreursClick: () -> Unit
+    onErreursClick: () -> Unit,
+    onReportsClick: () -> Unit = {}
 ) {
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { AdminHeader(title = "Gestion du service", onBack = onBack) },
-        bottomBar = { AdminBottomBar(AdminTab.ADMINISTRATION, onAccueil = onAccueil) }
+        bottomBar = { AdminBottomBar(AdminTab.ADMINISTRATION, onAccueil = onAccueil, onProfil = onProfil) }
     ) { padding ->
         Column(
             Modifier
@@ -80,6 +82,7 @@ fun GestionServiceScreen(
                     "Invalider les signalements suspects", onModerationClick
                 )
                 ServiceCard(Icons.Default.PersonAdd, "Erreurs sur les fiches", "Informations à corriger", onErreursClick)
+                ServiceCard(Icons.Default.CalendarToday, "Rapports & Audit", "Statistiques, historique et export CSV", onReportsClick)
             }
         }
     }

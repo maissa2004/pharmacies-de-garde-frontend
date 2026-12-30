@@ -96,6 +96,11 @@ class SessionViewModel @Inject constructor(private val tokenStore: TokenStore) :
     val email: StateFlow<String> = tokenStore.email.map { it ?: "" }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
+    fun updateNom(newNom: String) = viewModelScope.launch {
+        val trimmed = newNom.trim()
+        if (trimmed.isNotEmpty()) tokenStore.updateNom(trimmed)
+    }
+
     fun logout(onDone: () -> Unit = {}) = viewModelScope.launch {
         tokenStore.clear()
         onDone()

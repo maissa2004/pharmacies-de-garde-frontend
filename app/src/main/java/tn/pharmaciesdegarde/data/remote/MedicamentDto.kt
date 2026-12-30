@@ -37,8 +37,27 @@ data class PharmacieStockDto(
     val pharmacieNom: String,
     val ville: String,
     val gouvernorat: String,
-    val telephone: String="",
-    val quantite: Int
+    val telephone: String = "",
+    val quantite: Int,
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
+    val statut: String = "NON_CONFIRMEE"
+)
+
+@Serializable
+data class MouvementStockDto(
+    val id: Long,
+    val medicamentId: Long,
+    val nomCommercial: String,
+    val type: String,
+    val quantite: Int,
+    val date: String
+)
+
+@Serializable
+data class StockImportResultDto(
+    val importes: Int,
+    val erreurs: List<String> = emptyList()
 )
 
 @Serializable

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,10 +31,18 @@ fun AdminHeader(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
+    val isDark = LocalIsDarkTheme.current
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(PrimaryBlueSoft, Color.White)))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        if (isDark) Color(0xFF102A3D) else PrimaryBlueSoft,
+                        MaterialTheme.colorScheme.surface
+                    )
+                )
+            )
             .statusBarsPadding()
     ) {
         Row(
@@ -76,13 +85,13 @@ fun AdminHeader(
                 )
                 Text(
                     title,
-                    color = TextInk,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
             }
             actions()
         }
-        HorizontalDivider(color = Color(0xFFE5EAF2))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

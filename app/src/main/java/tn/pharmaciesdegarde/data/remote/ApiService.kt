@@ -91,6 +91,15 @@ interface ApiService {
     @GET("api/pharmacien/mes-gardes")
     suspend fun getMesGardes(): List<GardeDto>
 
+    @POST("api/pharmacien/mes-gardes")
+    suspend fun addMaGarde(@Body body: PharmacienGardeRequest): GardeDto
+
+    @PUT("api/pharmacien/mes-gardes/{id}")
+    suspend fun updateMaGarde(@Path("id") id: Long, @Body body: PharmacienGardeRequest): GardeDto
+
+    @DELETE("api/pharmacien/mes-gardes/{id}")
+    suspend fun deleteMaGarde(@Path("id") id: Long): retrofit2.Response<Unit>
+
 
     // ---------- Médicaments ----------
     @GET("api/medicaments")
@@ -119,6 +128,26 @@ interface ApiService {
 
     @POST("api/pharmacien/stock/sortie")
     suspend fun stockSortie(@Body body: StockMouvementRequest): StockItemDto
+
+    @GET("api/pharmacien/stock/mouvements")
+    suspend fun getStockMouvements(): List<MouvementStockDto>
+
+    @Multipart
+    @POST("api/pharmacien/stock/import")
+    suspend fun importStockCsv(@Part file: MultipartBody.Part): StockImportResultDto
+
+    // ---------- Admin Stats, Audit & Export ----------
+    @GET("api/admin/stats")
+    suspend fun getAdminStats(): tn.pharmaciesdegarde.ui.screens.AdminStatsDto
+
+    @GET("api/admin/audit")
+    suspend fun getAdminAudit(): List<tn.pharmaciesdegarde.ui.screens.AuditLogDto>
+
+    @GET("api/admin/export/gardes")
+    suspend fun exportGardesCsv(): okhttp3.ResponseBody
+
+    @GET("api/admin/export/pharmacies")
+    suspend fun exportPharmaciesCsv(): okhttp3.ResponseBody
 
     @POST("api/pharmacies/{id}/signalements")
     suspend fun signalerPharmacie(

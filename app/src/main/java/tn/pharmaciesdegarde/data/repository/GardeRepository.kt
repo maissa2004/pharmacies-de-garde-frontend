@@ -7,17 +7,24 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
+import tn.pharmaciesdegarde.data.local.CachedGardes
+import tn.pharmaciesdegarde.data.local.OfflineCache
 import tn.pharmaciesdegarde.data.remote.*
 
 @Singleton
 class GardeRepository @Inject constructor(
     private val api: ApiService,
-    private val json: Json
+    private val json: Json,
+    private val cache: OfflineCache
 ) {
     private val iso = DateTimeFormatter.ISO_LOCAL_DATE_TIME
 
+    suspend fun listCached(gouvernorat: String?): CachedGardes? =
+        cache.loadGardes(gouvernorat)
+
     suspend fun list(gouvernorat: String?): Result<List<GardeDto>> =
         safe { api.getGardes(gouvernorat) }
+            .onSuccess { cache.saveGardes(gouvernorat, it) }
 
     suspend fun create(
         pharmacieId: Long, gouvernorat: String,

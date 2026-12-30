@@ -1,6 +1,7 @@
 package tn.pharmaciesdegarde.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,7 +14,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.ui.LanguageManager
+import tn.pharmaciesdegarde.ui.screens.AdminBottomBar
+import tn.pharmaciesdegarde.ui.screens.AdminReportsScreen
+import tn.pharmaciesdegarde.ui.screens.AdminTab
 import tn.pharmaciesdegarde.ui.screens.CentreControleScreen
 import tn.pharmaciesdegarde.ui.screens.DemandesPharmaciensScreen
 import tn.pharmaciesdegarde.ui.screens.GardesScreen
@@ -38,7 +43,10 @@ import tn.pharmaciesdegarde.ui.screens.ProfilScreen
 import tn.pharmaciesdegarde.ui.screens.UserTab
 
 @Composable
-fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
+fun AppNavHost(
+    initialPharmacieId: Long? = null,
+    session: SessionViewModel = hiltViewModel()
+) {
     val destination by session.startDestination.collectAsStateWithLifecycle()
     val nom by session.nom.collectAsStateWithLifecycle()
     val email by session.email.collectAsStateWithLifecycle()
@@ -49,6 +57,14 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
 
     val navController = rememberNavController()
     val context = LocalContext.current
+
+    var handledNotif by remember { mutableStateOf(false) }
+    LaunchedEffect(initialPharmacieId, startDestination) {
+        if (initialPharmacieId != null && !handledNotif && startDestination == "home") {
+            handledNotif = true
+            navController.navigate("pharmacie/$initialPharmacieId")
+        }
+    }
 
     val performLogout: () -> Unit = {
         session.logout {
@@ -151,8 +167,29 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 onLogout = performLogout,
                 onMaPharmacieClick = { navController.navigate("ma-pharmacie") },
                 onStockClick = { navController.navigate("stock") },
+                onMedicamentsClick = { navController.navigate("recherche-medicament") },
+                onNotificationsClick = { navController.navigate("pharmacien-notifications") },
+                onProfilClick = { navController.navigate("pharmacien-profil") }
+            )
+        }
 
-                onMedicamentsClick = { navController.navigate("recherche-medicament") }
+        composable("pharmacien-notifications") {
+            NotificationsScreen(
+                onBack = { navController.popBackStack() },
+                onPharmacieClick = { _ -> navController.navigate("ma-pharmacie") },
+                showQuartierAlerts = false
+            )
+        }
+
+        composable("pharmacien-profil") {
+            ProfilScreen(
+                nom = nom,
+                email = email,
+                onLogout = performLogout,
+                onBack = { navController.popBackStack() },
+                espaceLabelRes = R.string.espace_pharmacien,
+                showUserOnlyItems = false,
+                bottomBar = {}
             )
         }
 
@@ -171,8 +208,33 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
         composable("admin") {
             CentreControleScreen(
                 onPharmaciesClick = { navController.navigate("pharmacies") },
+                onAddPharmacieClick = { navController.navigate("pharmacies?add=true") },
+                onGardesClick = { navController.navigate("gardes") },
+                onAddGardeClick = { navController.navigate("gardes?add=true") },
+                onDemandesClick = { navController.navigate("demandes-pharmaciens") },
+                onModerationClick = { navController.navigate("moderation") },
+                onErreursClick = { navController.navigate("erreurs") },
                 onAdministration = { navController.navigate("gestion") { launchSingleTop = true } },
+                onNotificationsClick = { navController.navigate("admin-notifications") },
+                onProfil = { navController.navigate("admin-profil") { launchSingleTop = true } },
                 onLogout = performLogout
+            )
+        }
+        composable("admin-profil") {
+            ProfilScreen(
+                nom = nom,
+                email = email,
+                onLogout = performLogout,
+                onBack = { navController.popBackStack("admin", inclusive = false) },
+                espaceLabelRes = R.string.espace_admin,
+                showUserOnlyItems = false,
+                bottomBar = {
+                    AdminBottomBar(
+                        selected = AdminTab.PROFIL,
+                        onAccueil = { navController.popBackStack("admin", inclusive = false) },
+                        onAdministration = { navController.navigate("gestion") { launchSingleTop = true } }
+                    )
+                }
             )
         }
         composable("gestion") {
@@ -181,10 +243,15 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 onPharmaciesClick = { navController.navigate("pharmacies") },
                 onGardesClick = { navController.navigate("gardes") },
                 onAccueil = { navController.popBackStack("admin", inclusive = false) },
+                onProfil = { navController.navigate("admin-profil") { launchSingleTop = true } },
                 onDemandesClick = { navController.navigate("demandes-pharmaciens") },
                 onModerationClick = { navController.navigate("moderation") },
                 onErreursClick = { navController.navigate("erreurs") },
+                onReportsClick = { navController.navigate("admin-reports") },
             )
+        }
+        composable("admin-reports") {
+            AdminReportsScreen(onBack = { navController.popBackStack() })
         }
 
         // Modération des demandes pharmaciens (US10, US38)
@@ -192,14 +259,25 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
             DemandesPharmaciensScreen(onBack = { navController.popBackStack() })
         }
 
-        composable("pharmacies") {
-            PharmaciesScreen(onBack = { navController.popBackStack() })
+        composable(
+            route = "pharmacies?add={add}",
+            arguments = listOf(navArgument("add") { type = NavType.BoolType; defaultValue = false })
+        ) { entry ->
+            PharmaciesScreen(
+                onBack = { navController.popBackStack() },
+                openAddInitially = entry.arguments?.getBoolean("add") ?: false
+            )
         }
-        composable("gardes") {
+        composable(
+            route = "gardes?add={add}",
+            arguments = listOf(navArgument("add") { type = NavType.BoolType; defaultValue = false })
+        ) { entry ->
             GardesScreen(
                 onBack = { navController.popBackStack() },
                 onAccueil = { navController.popBackStack("admin", inclusive = false) },
-                onAdministration = { navController.popBackStack("gestion", inclusive = false) }
+                onAdministration = { navController.popBackStack("gestion", inclusive = false) },
+                onProfil = { navController.navigate("admin-profil") { launchSingleTop = true } },
+                openAddInitially = entry.arguments?.getBoolean("add") ?: false
             )
         }
         composable("moderation") {
@@ -219,8 +297,21 @@ fun AppNavHost(session: SessionViewModel = hiltViewModel()) {
                 onPharmacieClick = { id -> navController.navigate("pharmacie/$id") }
             )
         }
+        composable("admin-notifications") {
+            NotificationsScreen(
+                onBack = { navController.popBackStack() },
+                onPharmacieClick = { _ -> navController.navigate("gardes") },
+                showQuartierAlerts = false
+            )
+        }
         composable("profil") {
-            ProfilScreen(nom = nom, email = email, onSelect = onTab, onLogout = performLogout)
+            ProfilScreen(
+                nom = nom,
+                email = email,
+                onSelect = onTab,
+                onLogout = performLogout,
+                onNotificationsClick = { navController.navigate("notifications") }
+            )
         }
     }
 

@@ -4,9 +4,12 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
+import okhttp3.MultipartBody
 import retrofit2.HttpException
 import tn.pharmaciesdegarde.data.remote.ApiService
 import tn.pharmaciesdegarde.data.remote.ErrorResponse
+import tn.pharmaciesdegarde.data.remote.MouvementStockDto
+import tn.pharmaciesdegarde.data.remote.StockImportResultDto
 import tn.pharmaciesdegarde.data.remote.StockItemDto
 import tn.pharmaciesdegarde.data.remote.StockMouvementRequest
 
@@ -20,6 +23,9 @@ class PharmacienStockRepository @Inject constructor(
         safe { api.stockEntree(StockMouvementRequest(medicamentId, quantite)) }
     suspend fun sortie(medicamentId: Long, quantite: Int): Result<StockItemDto> =
         safe { api.stockSortie(StockMouvementRequest(medicamentId, quantite)) }
+    suspend fun mouvements(): Result<List<MouvementStockDto>> = safe { api.getStockMouvements() }
+    suspend fun importCsv(file: MultipartBody.Part): Result<StockImportResultDto> =
+        safe { api.importStockCsv(file) }
 
     private suspend fun <T> safe(block: suspend () -> T): Result<T> = try {
         Result.success(block())

@@ -1,5 +1,7 @@
 package tn.pharmaciesdegarde.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,21 +14,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tn.pharmaciesdegarde.data.remote.MedicamentDto
+import tn.pharmaciesdegarde.data.remote.MouvementStockDto
 import tn.pharmaciesdegarde.data.remote.StockItemDto
 import tn.pharmaciesdegarde.ui.theme.*
 import tn.pharmaciesdegarde.viewmodel.StockViewModel
@@ -38,9 +46,19 @@ fun StockScreen(
     viewModel: StockViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showEntree by remember { mutableStateOf(false) }
-    var showSortie by remember { mutableStateOf(false) }
     var sortieTarget by remember { mutableStateOf<StockItemDto?>(null) }
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Stock, 1 = Historique
+
+    val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.getOrNull()?.let { bytes -> viewModel.importCsv(bytes) }
+        }
+    }
+    val lowCount = remember(state.stock) { state.stock.count { it.quantite <= 5 } }
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -61,22 +79,67 @@ fun StockScreen(
                         Text("ESPACE PHARMACIEN", color = GreenPharmacy, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Text("Mon stock", color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                     }
-                    Button(
-                        onClick = { viewModel.clearFormError(); showEntree = true },
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Entrée", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { csvPicker.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) }) {
+                        Icon(Icons.Default.UploadFile, contentDescription = "Importer CSV", tint = PrimaryBlue)
                     }
+                }
+                TabRow(selectedTabIndex = selectedTab, containerColor = Color.Transparent) {
+                    Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Stock (${state.stock.size})") })
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1; viewModel.loadMouvements() },
+                        text = { Text("Historique (${state.mouvements.size})") }
+                    )
                 }
                 HorizontalDivider(color = Color(0xFFE5EAF2))
             }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = { viewModel.clearFormError(); showEntree = true },
+                containerColor = PrimaryBlue,
+                contentColor = Color.White,
+                shape = RoundedCornerShape(18.dp),
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                text = { Text("Entrée", fontWeight = FontWeight.Bold) }
+            )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            when {
+            if (selectedTab == 0 && lowCount > 0) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFFFDECEC), RoundedCornerShape(12.dp))
+                        .border(1.dp, RedClosed.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Warning, contentDescription = null, tint = RedClosed, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "$lowCount médicament(s) en stock faible (≤ 5)",
+                        color = RedClosed,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            if (selectedTab == 1) {
+                if (state.mouvements.isEmpty()) {
+                    Text("Aucun mouvement enregistré", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 88.dp)
+                    ) {
+                        items(state.mouvements, key = { it.id }) { mv ->
+                            MouvementCard(mv)
+                        }
+                    }
+                }
+            } else when {
                 state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
                 state.error != null -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(state.error!!, color = RedClosed, fontSize = 13.sp)
@@ -94,7 +157,10 @@ fun StockScreen(
                     Spacer(Modifier.height(8.dp))
                     Text("Ajoutez votre premier médicament via « Entrée ».", color = TextMuted, fontSize = 13.sp)
                 }
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                else -> LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 88.dp)
+                ) {
                     items(state.stock, key = { it.stockId }) { s ->
                         StockCard(s, onSortie = { sortieTarget = s })
                     }
@@ -130,6 +196,60 @@ fun StockScreen(
             onSubmit = { medId, qte ->
                 viewModel.sortie(medId, qte) { sortieTarget = null }
             }
+        )
+    }
+
+    state.importResult?.let { res ->
+        AlertDialog(
+            onDismissRequest = viewModel::clearImportResult,
+            title = { Text("Import CSV terminé") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("${res.importes} médicament(s) mis à jour", color = GreenPharmacy, fontWeight = FontWeight.Bold)
+                    res.erreurs.forEach { err ->
+                        Spacer(Modifier.height(4.dp))
+                        Text(err, color = RedClosed, fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::clearImportResult) { Text("OK") } }
+        )
+    }
+}
+
+@Composable
+private fun MouvementCard(mv: MouvementStockDto) {
+    val isEntree = mv.type == "ENTREE"
+    val color = if (isEntree) GreenPharmacy else RedClosed
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(Color.White, RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(14.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(38.dp).background(color.copy(alpha = 0.12f), RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (isEntree) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(mv.nomCommercial, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(mv.date.take(16).replace('T', ' '), color = TextMuted, fontSize = 11.sp)
+        }
+        Text(
+            if (isEntree) "+${mv.quantite}" else "-${mv.quantite}",
+            color = color,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.ExtraBold
         )
     }
 }

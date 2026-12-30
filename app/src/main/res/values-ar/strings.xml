@@ -97,4 +97,63 @@
         <item>تونس</item>
         <item>زغوان</item>
     </string-array>
+    <string name="mode_hors_connexion">وضع عدم الاتصال</string>
+    <string name="donnees_en_cache">عرض آخر البيانات المحفوظة</string>
+    <string name="donnees_en_cache_a">آخر البيانات المحفوظة (%1$s)</string>
+    <string name="notif_channel_gardes">صيدليات الحراسة</string>
+    <string name="notif_channel_gardes_desc">تنبيهات حول صيدليات الحراسة في حيك</string>
+    <string name="notif_garde_quartier_titre">صيدلية حراسة في حيك</string>
+    <string name="notif_garde_quartier_msg">%1$s (%2$s) في الحراسة من %3$s إلى %4$s</string>
+    <string name="alerte_quartier_titre">تنبيهات الحراسة · حيي</string>
+    <string name="alerte_quartier_off_desc">اضغط لتفعيل تنبيهات صيدليات الحراسة في حيك</string>
+    <string name="alerte_quartier_on_desc">مفعّل: %1$s</string>
+    <string name="activer_alertes_quartier">تفعيل تنبيهات حيي</string>
+    <string name="quartier_ou_ville">الحي أو المدينة</string>
+    <string name="quartier_placeholder">مثال: المرسى، المنزه، النصر…</string>
+    <string name="utiliser_position_gps">استخدام موقعي GPS (5 كم)</string>
+    <string name="gps_actif_rayon">موقع GPS مفعّل (نطاق 5 كم)</string>
+    <string name="position_gps_enregistree">تم حفظ موقع GPS</string>
+    <string name="chargement_impossible">تعذر التحميل</string>
+    <string name="aujourd_hui">اليوم</string>
+    <string name="hier">أمس</string>
+    <string name="plus_tot">سابقاً</string>
+    <string name="precedent">رجوع</string>
+    <string name="aucune_notification">لا توجد إشعارات</string>
+    <string name="gouvernorat">الولاية</string>
+    <string name="enregistrer">حفظ</string>
+    <string name="theme_app">المظهر</string>
+    <string name="theme_clair">الوضع الفاتح</string>
+    <string name="theme_sombre">الوضع الداكن</string>
+    <string name="theme_systeme">إعدادات الهاتف</string>
+    <string name="parametres_sub">المظهر واللغة</string>
+    <string name="profil_parametres">الحساب والإعدادات</string>
+    <string name="espace_admin">فضاء المشرف</string>
+    <string name="espace_pharmacien">فضاء الصيدلي</string>
+    <string name="admin_tab_moderation">الإشراف</string>
+    <string name="admin_tab_rapports">التقارير</string>
+    <string name="admin_tab_administration">الإدارة</string>
+    <string name="kpi_pharmacies">الصيدليات</string>
+    <string name="kpi_gardes_jour">حراسات نشطة</string>
+    <string name="kpi_demandes">قيد الانتظار</string>
+    <string name="section_a_traiter">للمعالجة</string>
+    <string name="section_gestion">إدارة سريعة</string>
+    <string name="tout_est_a_jour">كل شيء محدّث</string>
+    <string name="aucune_tache_attente">لا توجد طلبات أو بلاغات قيد الانتظار.</string>
+    <string name="actions_rapides">إجراءات سريعة</string>
+    <string name="gerer_pharmacies">إدارة الصيدليات</string>
+    <string name="gerer_gardes">إدارة الحراسات</string>
+    <string name="urgence_btn">طوارئ</string>
+    <string name="urgence_titre">وضع الطوارئ</string>
+    <string name="urgence_pharmacie_proche">أقرب صيدلية حراسة مفتوحة</string>
+    <string name="urgence_aucune_pharmacie">لم يتم العثور على صيدلية حراسة مفتوحة.</string>
+    <string name="urgence_numeros_tunisie">أرقام الطوارئ (تونس)</string>
+    <string name="urgence_samu">الإسعاف الطبي</string>
+    <string name="urgence_police">الشرطة</string>
+    <string name="urgence_protection">الحماية المدنية</string>
+    <string name="partager">مشاركة</string>
+    <string name="partager_fiche_texte">%1$s\n%2$s، %3$s\nالهاتف: %4$s\nhttps://www.google.com/maps/search/?api=1&amp;query=%5$s,%6$s</string>
+    <string name="recherche_vocale">بحث صوتي</string>
+    <string name="derniere_verif_jusqua">مؤكدة · حتى %1$s</string>
+    <string name="derniere_verif_officielle">حالة رسمية مؤكدة</string>
+    <string name="derniere_verif_appeler">اتصل لتأكيد الفتح</string>
 </resources>

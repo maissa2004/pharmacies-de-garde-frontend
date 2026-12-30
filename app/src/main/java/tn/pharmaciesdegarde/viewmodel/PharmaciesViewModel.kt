@@ -17,7 +17,9 @@ data class PharmaciesUiState(
     val saving: Boolean = false,
     val error: String? = null,       // erreur de chargement de la liste
     val formError: String? = null,    // erreur du formulaire d'ajout
-    val geo: GeoState = GeoState()
+    val geo: GeoState = GeoState(),
+    val isOffline: Boolean = false,
+    val cachedAt: Long? = null
 )
 // Volontairement PAS une data class : chaque géocodage crée un nouvel objet,
 // donc la carte se recentre même si les coordonnées sont identiques.
@@ -44,10 +46,41 @@ class PharmaciesViewModel @Inject constructor(
 
     fun load() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(loading = true, error = null)
+            val cached = repo.listCached()
+            if (cached != null) {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        pharmacies = cached.items,
+                        cachedAt = cached.savedAt,
+                        error = null
+                    )
+                }
+            } else {
+                _state.update { it.copy(loading = true, error = null) }
+            }
+
             repo.list()
-                .onSuccess { _state.value = _state.value.copy(loading = false, pharmacies = it) }
-                .onFailure { _state.value = _state.value.copy(loading = false, error = it.message) }
+                .onSuccess { list ->
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            pharmacies = list,
+                            isOffline = false,
+                            cachedAt = null,
+                            error = null
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update {
+                        if (cached != null || it.pharmacies.isNotEmpty()) {
+                            it.copy(loading = false, isOffline = true, error = null)
+                        } else {
+                            it.copy(loading = false, isOffline = false, error = e.message)
+                        }
+                    }
+                }
         }
     }
 

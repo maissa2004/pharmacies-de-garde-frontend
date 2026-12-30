@@ -15,6 +15,8 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,16 +39,26 @@ fun PharmacienHomeScreen(
     onLogout: () -> Unit,
     onMaPharmacieClick: () -> Unit = {},
     onMedicamentsClick: () -> Unit = {},
-    onStockClick: () -> Unit = {}
+    onStockClick: () -> Unit = {},
+    onNotificationsClick: () -> Unit = {},
+    onProfilClick: () -> Unit = {}
 ) {
+    val isDark = LocalIsDarkTheme.current
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             // Header avec dégradé vert léger
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(GreenSoft, Color.White)))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                if (isDark) Color(0xFF0E291A) else GreenSoft,
+                                MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    )
                     .statusBarsPadding()
             ) {
                 Row(
@@ -75,18 +88,25 @@ fun PharmacienHomeScreen(
                         )
                         Text(
                             if (nom.isBlank()) "Bienvenue" else "Bienvenue, $nom",
-                            color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                            color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
                         )
                     }
-                    IconButton(onClick = onLogout) {
+                    IconButton(onClick = onNotificationsClick) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Se déconnecter",
-                            tint = TextMuted
+                            Icons.Default.Notifications,
+                            contentDescription = stringResource(R.string.notifications),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    IconButton(onClick = onProfilClick) {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = stringResource(R.string.profil),
+                            tint = PrimaryBlue
                         )
                     }
                 }
-                HorizontalDivider(color = Color(0xFFE5EAF2))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     ) { padding ->
@@ -105,7 +125,7 @@ fun PharmacienHomeScreen(
 
             Text(
                 "Votre espace",
-                color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+                color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
             )
 
             CardPharmacien(
@@ -144,8 +164,8 @@ private fun CardPharmacien(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -160,13 +180,13 @@ private fun CardPharmacien(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = TextMuted, fontSize = 11.sp)
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = TextMuted
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

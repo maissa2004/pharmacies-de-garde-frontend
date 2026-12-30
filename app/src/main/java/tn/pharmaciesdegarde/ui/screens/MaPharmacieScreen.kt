@@ -1,7 +1,12 @@
 package tn.pharmaciesdegarde.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +14,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -21,9 +28,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import java.io.File
 import tn.pharmaciesdegarde.data.remote.GardeDto
 import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import tn.pharmaciesdegarde.data.remote.TypeGarde
@@ -45,7 +57,28 @@ fun MaPharmacieScreen(
     viewModel: MaPharmacieViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showEdit by remember { mutableStateOf(false) }
+    var showAddGarde by remember { mutableStateOf(false) }
+    var editingGarde by remember { mutableStateOf<GardeDto?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            val ext = when {
+                mime.contains("png") -> "png"
+                mime.contains("webp") -> "webp"
+                else -> "jpg"
+            }
+            runCatching {
+                val tmp = File(context.cacheDir, "photo_ph_${System.currentTimeMillis()}.$ext")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    tmp.outputStream().use { out -> input.copyTo(out) }
+                }
+                if (tmp.length() > 0L) tmp else null
+            }.getOrNull()?.let { viewModel.updatePhoto(it) }
+        }
+    }
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -79,6 +112,18 @@ fun MaPharmacieScreen(
                     }
                 }
                 HorizontalDivider(color = Color(0xFFE5EAF2))
+            }
+        },
+        floatingActionButton = {
+            if (state.pharmacie != null) {
+                ExtendedFloatingActionButton(
+                    onClick = { viewModel.clearError(); showAddGarde = true },
+                    containerColor = GreenPharmacy,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(18.dp),
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text("Ajouter une garde", fontWeight = FontWeight.Bold) }
+                )
             }
         }
     ) { padding ->
@@ -121,13 +166,58 @@ fun MaPharmacieScreen(
 
                 state.pharmacie != null -> {
                     StatutBadge(state.pharmacie!!.statut)
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
+
+                    val photoPath = state.pharmacie!!.photo
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(170.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(PrimaryBlueSoft)
+                            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(18.dp))
+                            .clickable(enabled = !state.saving) { photoPicker.launch("image/*") },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!photoPath.isNullOrBlank()) {
+                            val modelUrl = if (photoPath.startsWith("http")) photoPath
+                            else "http://192.168.8.9:8081$photoPath"
+                            AsyncImage(
+                                model = modelUrl,
+                                contentDescription = state.pharmacie!!.nom,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(Icons.Default.AddAPhoto, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(34.dp))
+                                Spacer(Modifier.height(6.dp))
+                                Text("Ajouter une photo", color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        if (!photoPath.isNullOrBlank()) {
+                            Row(
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(10.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color.Black.copy(alpha = 0.6f))
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.AddAPhoto, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Changer", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(12.dp))
                     PharmacieDetail(
                         p = state.pharmacie!!,
                         gardes = state.gardes,
-                        onEdit = { showEdit = true }
+                        onEdit = { showEdit = true },
+                        onGardeClick = { g -> viewModel.clearError(); editingGarde = g }
                     )
                 }
 
@@ -161,6 +251,47 @@ fun MaPharmacieScreen(
         }
     }
 
+    if (showAddGarde && state.pharmacie != null) {
+        ModalBottomSheet(
+            onDismissRequest = { showAddGarde = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color.White
+        ) {
+            AddGardeForm(
+                initial = null,
+                saving = state.saving,
+                error = state.error,
+                onClose = { showAddGarde = false },
+                onTyping = viewModel::clearError,
+                onSubmit = { debut, fin, type ->
+                    viewModel.addGarde(debut, fin, type) { showAddGarde = false }
+                }
+            )
+        }
+    }
+
+    editingGarde?.let { target ->
+        ModalBottomSheet(
+            onDismissRequest = { editingGarde = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = Color.White
+        ) {
+            AddGardeForm(
+                initial = target,
+                saving = state.saving,
+                error = state.error,
+                onClose = { editingGarde = null },
+                onTyping = viewModel::clearError,
+                onSubmit = { debut, fin, type ->
+                    viewModel.updateGarde(target.id, debut, fin, type) { editingGarde = null }
+                },
+                onDelete = {
+                    viewModel.deleteGarde(target.id) { editingGarde = null }
+                }
+            )
+        }
+    }
+
     state.message?.let { msg ->
         AlertDialog(
             onDismissRequest = viewModel::clearMessage,
@@ -172,7 +303,12 @@ fun MaPharmacieScreen(
 }
 
 @Composable
-private fun PharmacieDetail(p: PharmacieDto, gardes: List<GardeDto>, onEdit: () -> Unit) {
+private fun PharmacieDetail(
+    p: PharmacieDto,
+    gardes: List<GardeDto>,
+    onEdit: () -> Unit,
+    onGardeClick: (GardeDto) -> Unit = {}
+) {
     val now = remember { LocalDateTime.now() }
     val current = gardes.firstOrNull {
         val d = LocalDateTime.parse(it.dateDebut)
@@ -296,6 +432,7 @@ private fun PharmacieDetail(p: PharmacieDto, gardes: List<GardeDto>, onEdit: () 
                         .fillMaxWidth()
                         .background(Color.White, RoundedCornerShape(14.dp))
                         .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(14.dp))
+                        .clickable { onGardeClick(g) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -554,6 +691,152 @@ private fun EditForm(
                     Spacer(Modifier.width(6.dp))
                     Text("Enregistrer", fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddGardeForm(
+    initial: GardeDto? = null,
+    saving: Boolean,
+    error: String?,
+    onClose: () -> Unit,
+    onTyping: () -> Unit,
+    onSubmit: (LocalDateTime?, LocalDateTime?, TypeGarde?) -> Unit,
+    onDelete: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    var debut by remember(initial?.id) {
+        mutableStateOf(initial?.let { runCatching { LocalDateTime.parse(it.dateDebut) }.getOrNull() })
+    }
+    var fin by remember(initial?.id) {
+        mutableStateOf(initial?.let { runCatching { LocalDateTime.parse(it.dateFin) }.getOrNull() })
+    }
+    var type by remember(initial?.id) {
+        mutableStateOf<TypeGarde?>(initial?.let { TypeGarde.from(it.type) } ?: TypeGarde.JOUR)
+    }
+    var typeExpanded by remember { mutableStateOf(false) }
+
+    fun pickDateTime(current: LocalDateTime?, onPicked: (LocalDateTime) -> Unit) {
+        val base = current ?: LocalDateTime.now()
+        DatePickerDialog(
+            context,
+            { _, y, m, d ->
+                TimePickerDialog(
+                    context,
+                    { _, h, min -> onPicked(LocalDateTime.of(y, m + 1, d, h, min)) },
+                    base.hour, base.minute, true
+                ).show()
+            },
+            base.year, base.monthValue - 1, base.dayOfMonth
+        ).show()
+    }
+
+    val fmt = remember { java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm") }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                if (initial == null) "Ajouter une garde" else "Modifier la garde",
+                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.Close, contentDescription = "Fermer", tint = TextMuted)
+            }
+        }
+
+        Box {
+            OutlinedTextField(
+                value = debut?.format(fmt) ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Début de la garde") },
+                placeholder = { Text("Choisir date et heure") },
+                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Box(Modifier.matchParentSize().clickable { pickDateTime(debut) { debut = it; onTyping() } })
+        }
+
+        Box {
+            OutlinedTextField(
+                value = fin?.format(fmt) ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Fin de la garde") },
+                placeholder = { Text("Choisir date et heure") },
+                trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Box(Modifier.matchParentSize().clickable { pickDateTime(fin) { fin = it; onTyping() } })
+        }
+
+        ExposedDropdownMenuBox(
+            expanded = typeExpanded,
+            onExpandedChange = { typeExpanded = it }
+        ) {
+            OutlinedTextField(
+                value = type?.label ?: "",
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Type de garde") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeExpanded) },
+                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+            )
+            ExposedDropdownMenu(
+                expanded = typeExpanded,
+                onDismissRequest = { typeExpanded = false }
+            ) {
+                TypeGarde.entries.forEach { t ->
+                    DropdownMenuItem(
+                        text = { Text(t.label) },
+                        onClick = { type = t; typeExpanded = false; onTyping() }
+                    )
+                }
+            }
+        }
+
+        error?.let { Text(it, color = RedClosed, fontSize = 12.sp) }
+
+        if (onDelete != null) {
+            TextButton(
+                onClick = onDelete,
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Supprimer cette garde", color = RedClosed, fontWeight = FontWeight.Bold)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(
+                onClick = onClose,
+                enabled = !saving,
+                modifier = Modifier.weight(1f).height(50.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("Annuler", fontWeight = FontWeight.SemiBold) }
+            Button(
+                onClick = { onSubmit(debut, fin, type) },
+                enabled = !saving && debut != null && fin != null && type != null,
+                modifier = Modifier.weight(1f).height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GreenPharmacy)
+            ) {
+                if (saving) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                else Text("Enregistrer", fontWeight = FontWeight.Bold)
             }
         }
     }

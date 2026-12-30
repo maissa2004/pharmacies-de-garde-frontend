@@ -31,3 +31,10 @@ data class GardeRequest(
     val dateFin: String,
     val type: String
 )
+
+@Serializable
+data class PharmacienGardeRequest(
+    val dateDebut: String,
+    val dateFin: String,
+    val type: String
+)

@@ -54,6 +54,8 @@ import tn.pharmaciesdegarde.viewmodel.ALL_REGIONS
 import tn.pharmaciesdegarde.viewmodel.DEFAULT_REGION
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.ui.res.stringResource
 
@@ -100,6 +102,7 @@ fun HomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showRegions by rememberSaveable { mutableStateOf(false) }
+    var showUrgence by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf(GardeFilter.ONGOING) }
     var locating by remember { mutableStateOf(false) }
     var locationMessage by remember { mutableStateOf<String?>(null) }
@@ -168,12 +171,20 @@ fun HomeScreen(
     val mapGardes = remember(open, later) { open + later }
     val focusIds = remember(filtered) { filtered.map { it.pharmacie.id }.toSet() }
 
+    val isDark = LocalIsDarkTheme.current
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(GreenSoft, Color.White)))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                if (isDark) Color(0xFF0E291A) else GreenSoft,
+                                MaterialTheme.colorScheme.surface
+                            )
+                        )
+                    )
                     .statusBarsPadding()
             ) {
                 Row(
@@ -188,13 +199,36 @@ fun HomeScreen(
                     Spacer(Modifier.width(12.dp))
                     Text(
                         if (nom.isBlank()) stringResource(R.string.bonsoir) else stringResource(R.string.bonsoir_nom, nom),
-                                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
                         modifier = Modifier.weight(1f)
                     )
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(RedClosed)
+                            .clickable { showUrgence = true }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Call,
+                            contentDescription = stringResource(R.string.urgence_btn),
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            stringResource(R.string.urgence_btn),
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
                     IconButton(onClick = onNotificationsClick) {
-                        Icon(Icons.Default.Notifications, contentDescription = stringResource(R.string.notifications), tint = TextInk)                    }
+                        Icon(Icons.Default.Notifications, contentDescription = stringResource(R.string.notifications), tint = MaterialTheme.colorScheme.onSurface)                    }
                 }
-                HorizontalDivider(color = Color(0xFFE5EAF2))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         },
         bottomBar = { UserBottomBar(UserTab.ACCUEIL, onTabSelect) }
@@ -333,26 +367,35 @@ fun HomeScreen(
                         TextButton(onClick = viewModel::loadGardes) { Text(stringResource(R.string.reessayer)) }
                     }
                 }   // ← cette accolade manquait
-                filtered.isEmpty() -> item {
-                    Text(
-                        stringResource(when (filter) {
-                            GardeFilter.ONGOING -> R.string.vide_en_cours
-                            GardeFilter.LATER -> R.string.vide_plus_tard
-                            GardeFilter.ALL -> R.string.vide_toutes
-                        }),
-                        color = TextMuted, fontSize = 13.sp,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
-                else -> items(filtered, key = { it.id }) { g ->
-                    OpenGardeCard(
-                        g = g,
-                        today = now.toLocalDate(),
-                        ongoing = g.isOngoing(now),
-                        distance = loc?.let { formatDistance(g.distanceKm(it)) },
-                        onClick = { onPharmacieClick(g.pharmacie.id) },
-                        onDirections = { openInMaps(context, g.pharmacie) }
-                    )
+                else -> {
+                    if (state.isOffline) {
+                        item {
+                            OfflineBanner(
+                                cachedAt = state.cachedAt,
+                                onRetry = viewModel::loadGardes
+                            )
+                        }
+                    }
+                    if (filtered.isEmpty()) item {
+                        Text(
+                            stringResource(when (filter) {
+                                GardeFilter.ONGOING -> R.string.vide_en_cours
+                                GardeFilter.LATER -> R.string.vide_plus_tard
+                                GardeFilter.ALL -> R.string.vide_toutes
+                            }),
+                            color = TextMuted, fontSize = 13.sp,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    } else items(filtered, key = { it.id }) { g ->
+                        OpenGardeCard(
+                            g = g,
+                            today = now.toLocalDate(),
+                            ongoing = g.isOngoing(now),
+                            distance = loc?.let { formatDistance(g.distanceKm(it)) },
+                            onClick = { onPharmacieClick(g.pharmacie.id) },
+                            onDirections = { openInMaps(context, g.pharmacie) }
+                        )
+                    }
                 }
             }
 
@@ -373,6 +416,122 @@ fun HomeScreen(
             onSelect = { viewModel.selectRegion(it); showRegions = false },
             onDismiss = { showRegions = false }
         )
+    }
+
+    if (showUrgence) {
+        val nearestOpen = open.firstOrNull()
+        ModalBottomSheet(
+            onDismissRequest = { showUrgence = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .background(RedClosed.copy(alpha = 0.14f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.LocalHospital, contentDescription = null, tint = RedClosed)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        stringResource(R.string.urgence_titre),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+
+                Text(
+                    stringResource(R.string.urgence_pharmacie_proche),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                if (nearestOpen != null) {
+                    val dist = loc?.let { formatDistance(nearestOpen.distanceKm(it)) }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(GreenSoft)
+                            .border(1.dp, GreenPharmacy.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                            .clickable {
+                                showUrgence = false
+                                dial(context, nearestOpen.pharmacie.telephone)
+                            }
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                nearestOpen.pharmacie.nom,
+                                color = TextInk,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                buildString {
+                                    if (dist != null) append("$dist · ")
+                                    append(nearestOpen.pharmacie.telephone)
+                                },
+                                color = TextMuted,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .size(40.dp)
+                                .background(GreenPharmacy, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Call, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                } else {
+                    Text(
+                        stringResource(R.string.urgence_aucune_pharmacie),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+                }
+
+                Text(
+                    stringResource(R.string.urgence_numeros_tunisie),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                listOf(
+                    Triple("190", stringResource(R.string.urgence_samu), RedClosed),
+                    Triple("197", stringResource(R.string.urgence_police), PrimaryBlue),
+                    Triple("198", stringResource(R.string.urgence_protection), Color(0xFFD97706))
+                ).forEach { (num, label, color) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(color.copy(alpha = 0.1f))
+                            .border(1.dp, color.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                            .clickable { dial(context, num) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(num, color = color, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.Call, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+        }
     }
 }
 
