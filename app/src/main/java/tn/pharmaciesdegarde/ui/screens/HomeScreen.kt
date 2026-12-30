@@ -55,6 +55,7 @@ import tn.pharmaciesdegarde.viewmodel.DEFAULT_REGION
 import tn.pharmaciesdegarde.viewmodel.GardesViewModel
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.ui.res.stringResource
 
 private val HOME_HOUR = DateTimeFormatter.ofPattern("HH:mm")
 private val HOME_DAY_HOUR = DateTimeFormatter.ofPattern("dd/MM HH:mm")
@@ -74,12 +75,12 @@ private fun StatusChip(label: String, selected: Boolean, color: Color, onClick: 
     )
 }
 
+@Composable
 private fun untilText(fin: LocalDateTime, today: LocalDate): String = when (fin.toLocalDate()) {
-    today -> "jusqu'à ${fin.format(HOME_HOUR)}"
-    today.plusDays(1) -> "jusqu'à demain ${fin.format(HOME_HOUR)}"
-    else -> "jusqu'au ${fin.format(HOME_DAY_HOUR)}"
+    today -> stringResource(R.string.jusqu_a, fin.format(HOME_HOUR))
+    today.plusDays(1) -> stringResource(R.string.jusqu_demain, fin.format(HOME_HOUR))
+    else -> stringResource(R.string.jusqu_a, fin.format(HOME_DAY_HOUR))
 }
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -87,9 +88,9 @@ fun HomeScreen(
     onPharmacieClick: (Long) -> Unit,
     onSeeAll: () -> Unit,
     onRechercheMedicamentClick: () -> Unit = {},
-    onLogout: () -> Unit,
-    onFavorisClick: () -> Unit = {},
     onNotificationsClick: () -> Unit = {},
+    onTabSelect: (UserTab) -> Unit,
+    onFavorisClick: () -> Unit = {},
     viewModel: GardesViewModel = hiltViewModel(),
 
 ) {
@@ -105,9 +106,9 @@ fun HomeScreen(
 
     val loc = state.userLocation
     val nearMe = loc != null && state.gouvernorat == ALL_REGIONS
-    val regionLabel = if (state.gouvernorat == ALL_REGIONS) "Près de moi" else state.gouvernorat
-    val where = if (state.gouvernorat == ALL_REGIONS) "près de vous" else "à ${state.gouvernorat}"
-
+    val regionLabel = if (state.gouvernorat == ALL_REGIONS) stringResource(R.string.pres_de_moi) else nomRegion(state.gouvernorat)
+    val msgIntrouvable = stringResource(R.string.position_introuvable)
+    val msgAutoriser = stringResource(R.string.autoriser_position)
     fun locate() {
         scope.launch {
             locating = true
@@ -115,7 +116,7 @@ fun HomeScreen(
             val found = fetchLocation(context)
             locating = false
             if (found == null) {
-                locationMessage = "Position introuvable. Activez la localisation du téléphone puis réessayez."
+                locationMessage = msgIntrouvable
             } else {
                 viewModel.setUserLocation(found.latitude, found.longitude)
                 viewModel.selectRegion(ALL_REGIONS)
@@ -127,7 +128,7 @@ fun HomeScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { granted ->
         if (granted.values.any { it }) locate()
-        else locationMessage = "Autorisez l'accès à la position pour voir les pharmacies les plus proches."
+        else locationMessage = msgAutoriser
     }
 
     fun onNearMeClick() {
@@ -171,70 +172,33 @@ fun HomeScreen(
         containerColor = BackgroundLight,
         topBar = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(GreenSoft, Color.White)))
                     .statusBarsPadding()
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Logo avec anneau vert
-                    Box(
-                        Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(GreenPharmacy.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.logo_pharmacie),
-                            contentDescription = "Logo",
-                            modifier = Modifier.size(40.dp).clip(CircleShape)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "ESPACE UTILISATEUR",
-                            color = GreenPharmacy,
-                            fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
-                        )
-                        Text(
-                            text = if (nom.isBlank()) "Bonsoir" else "Bonsoir, $nom",
-                            color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    IconButton(onClick = onFavorisClick) {
-                        Icon(
-                            Icons.Default.Favorite,
-                            contentDescription = "Mes favoris",
-                            tint = GreenPharmacy,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.logo_pharmacie),
+                        contentDescription = "Logo",
+                        modifier = Modifier.size(40.dp).clip(CircleShape)
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        if (nom.isBlank()) stringResource(R.string.bonsoir) else stringResource(R.string.bonsoir_nom, nom),
+                                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.weight(1f)
+                    )
                     IconButton(onClick = onNotificationsClick) {
-                        Icon(
-                            Icons.Default.Notifications,
-                            contentDescription = "Notifications",
-                            tint = TextMuted,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    IconButton(onClick = onLogout) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Se déconnecter",
-                            tint = TextMuted
-                        )
-                    }
+                        Icon(Icons.Default.Notifications, contentDescription = stringResource(R.string.notifications), tint = TextInk)                    }
                 }
                 HorizontalDivider(color = Color(0xFFE5EAF2))
             }
-        }
+        },
+        bottomBar = { UserBottomBar(UserTab.ACCUEIL, onTabSelect) }
+
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -260,8 +224,8 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("Rechercher un médicament", color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("Trouvez-le dans les pharmacies proches", color = TextMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.rechercher_medicament), color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.trouver_proche), color = TextMuted, fontSize = 11.sp)
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = PrimaryBlue)
                 }
@@ -316,7 +280,7 @@ fun HomeScreen(
                             }
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                if (nearMe) "Actif" else "Près de moi",
+                                stringResource(if (nearMe) R.string.actif else R.string.pres_de_moi),
                                 color = if (nearMe) Color.White else PrimaryBlue,
                                 fontSize = 12.sp, fontWeight = FontWeight.Bold
                             )
@@ -330,13 +294,13 @@ fun HomeScreen(
 
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusChip("En cours (${open.size})", filter == GardeFilter.ONGOING, GreenPharmacy) {
+                    StatusChip(stringResource(R.string.en_cours, open.size), filter == GardeFilter.ONGOING, GreenPharmacy) {
                         filter = GardeFilter.ONGOING
                     }
-                    StatusChip("Plus tard (${later.size})", filter == GardeFilter.LATER, Color(0xFFF59E0B)) {
+                    StatusChip(stringResource(R.string.plus_tard, later.size), filter == GardeFilter.LATER, Color(0xFFF59E0B)) {
                         filter = GardeFilter.LATER
                     }
-                    StatusChip("Toutes", filter == GardeFilter.ALL, PrimaryBlue) {
+                    StatusChip(stringResource(R.string.toutes), filter == GardeFilter.ALL, PrimaryBlue) {
                         filter = GardeFilter.ALL
                     }
                 }
@@ -366,16 +330,16 @@ fun HomeScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(state.error!!, color = RedClosed, fontSize = 13.sp)
-                        TextButton(onClick = viewModel::loadGardes) { Text("Réessayer") }
+                        TextButton(onClick = viewModel::loadGardes) { Text(stringResource(R.string.reessayer)) }
                     }
-                }
+                }   // ← cette accolade manquait
                 filtered.isEmpty() -> item {
                     Text(
-                        when (filter) {
-                            GardeFilter.ONGOING -> "Aucune pharmacie de garde en ce moment $where."
-                            GardeFilter.LATER -> "Aucune autre garde prévue aujourd'hui $where."
-                            GardeFilter.ALL -> "Aucune garde aujourd'hui $where."
-                        },
+                        stringResource(when (filter) {
+                            GardeFilter.ONGOING -> R.string.vide_en_cours
+                            GardeFilter.LATER -> R.string.vide_plus_tard
+                            GardeFilter.ALL -> R.string.vide_toutes
+                        }),
                         color = TextMuted, fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
@@ -395,7 +359,7 @@ fun HomeScreen(
             item {
                 TextButton(onClick = onSeeAll, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "Voir toutes les gardes de la journée",
+                        stringResource(R.string.voir_toutes),
                         color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -443,7 +407,7 @@ private fun OpenGardeCard(
                     StatutBadge(g.pharmacie.statut)
                 } else {
                     Text(
-                        "À PARTIR DE ${g.debut().format(HOME_HOUR)}",
+                        stringResource(R.string.a_partir_de, g.debut().format(HOME_HOUR)),
                         color = Color(0xFFB7791F), fontSize = 9.sp, fontWeight = FontWeight.Bold
                     )
                 }
@@ -485,7 +449,7 @@ private fun OpenGardeCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "${type.label} · ${untilText(g.fin(), today)}",
+                    "${type.libelle()} · ${untilText(g.fin(), today)}",
                     color = TextMuted, fontSize = 11.sp
                 )
             }
@@ -493,7 +457,7 @@ private fun OpenGardeCard(
                 Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onDirections).padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Itinéraire", color = PrimaryBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.itineraire), color = PrimaryBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Icon(
                     Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
                     tint = PrimaryBlue, modifier = Modifier.size(16.dp)

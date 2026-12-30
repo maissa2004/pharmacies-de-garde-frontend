@@ -19,16 +19,16 @@
 <body>
 <div id="map"></div>
 <div id="legend">
-    <span><i style="background:#0788C9"></i>De garde</span>
-    <span><i style="background:#10A437"></i>Confirmée</span>
-    <span><i style="background:#DC4C4C"></i>Fermée</span>
-    <span><i style="background:#f59e0b"></i>Plus tard</span>
-    <span><i style="background:#7c3aed"></i>Vous</span>
+    <span><i style="background:#0788C9"></i><b data-t="garde"></b></span>
+    <span><i style="background:#10A437"></i><b data-t="confirmee"></b></span>
+    <span><i style="background:#DC4C4C"></i><b data-t="fermee"></b></span>
+    <span><i style="background:#f59e0b"></i><b data-t="tard"></b></span>
+    <span><i style="background:#7c3aed"></i><b data-t="vous"></b></span>
 </div>
 <script>
-    // Mêmes couleurs que les badges Android
     const BLUE = '#0788C9', GREEN = '#10A437', RED = '#DC4C4C',
           GREY = '#6D7C8C', ORANGE = '#f59e0b', USER = '#7c3aed';
+    let T = {};
     const map = L.map('map', { zoomControl: false }).setView([36.8065, 10.1815], 11);
 
     function fixSize() {
@@ -56,19 +56,19 @@
     }
 
     function colorFor(p) {
-    if (p.statut === 'CONFIRMEE_PHARMACIE') return GREEN;
-        if (p.statut === 'SIGNALEE_FERMEE') return RED;
-        if (p.statut === 'CONFIRMEE_OUVERTE') return GREEN;
+        if (p.statut === 'CONFIRMEE_PHARMACIE' || p.statut === 'CONFIRMEE_OUVERTE') return GREEN;
+        if (p.statut === 'SIGNALEE_FERMEE' || p.statut === 'CONFIRMEE_FERMEE' ||
+            p.statut === 'FERMEE_PHARMACIE') return RED;
         if (!p.ongoing) return ORANGE;
         return p.statut === 'DE_GARDE' ? BLUE : GREY;
     }
 
     function statusText(p) {
-    if (p.statut === 'CONFIRMEE_PHARMACIE') return 'Confirmé ouvert (pharmacie)';
-        if (p.statut === 'SIGNALEE_FERMEE') return 'Signalée fermée';
-        if (p.statut === 'CONFIRMEE_OUVERTE') return 'Confirmée ouverte';
-        if (!p.ongoing) return 'Garde plus tard';
-        return p.statut === 'DE_GARDE' ? 'Officiellement de garde' : 'Non confirmée';
+        if (['CONFIRMEE_PHARMACIE', 'CONFIRMEE_OUVERTE', 'SIGNALEE_FERMEE', 'CONFIRMEE_FERMEE'].includes(p.statut))
+            return T[p.statut];
+        if (p.statut === 'FERMEE_PHARMACIE') return T.fermee;
+        if (!p.ongoing) return T.tard;
+        return p.statut === 'DE_GARDE' ? T.DE_GARDE : T.NON_CONFIRMEE;
     }
 
     function distanceText(km) {
@@ -76,36 +76,34 @@
                       : km.toFixed(1).replace('.', ',') + ' km';
     }
 
-    // Bulle construite avec textContent : un nom avec des caractères spéciaux reste sûr
     function popupFor(p) {
         const box = document.createElement('div');
+        box.dir = 'auto';
         const title = document.createElement('b');
         title.textContent = p.nom;
         box.appendChild(title);
         const info = document.createElement('div');
-        info.textContent = statusText(p) +
-                           (p.km != null ? ' · ' + distanceText(p.km) : '');
-        if (p.statut === 'CONFIRMEE_FERMEE') return RED;
-        if (p.statut === 'CONFIRMEE_FERMEE') return 'Confirmée fermée';
+        info.textContent = statusText(p) + (p.km != null ? ' · ' + distanceText(p.km) : '');
         info.style.color = colorFor(p);
         box.appendChild(info);
         if (p.aVerifier) {
             const w = document.createElement('div');
-            w.textContent = '⚠️ À vérifier';
+            w.textContent = '⚠️ ' + T.A_VERIFIER;
             w.style.color = '#B7791F';
             box.appendChild(w);
         }
         const link = document.createElement('a');
         link.href = '#';
-        link.textContent = 'Voir la fiche ›';
+        link.textContent = T.fiche + ' ›';
         link.style.fontWeight = 'bold';
         link.addEventListener('click', e => { e.preventDefault(); Android.onMarkerClick(p.id); });
         box.appendChild(link);
         return box;
     }
 
-    // Appelée par Kotlin : { points: [{id, nom, statut, lat, lng, ongoing, focus, km?}], user?: {lat, lng} }
     function setData(data) {
+        T = data.textes || {};
+        document.querySelectorAll('[data-t]').forEach(e => e.textContent = T[e.dataset.t] || '');
         layer.clearLayers();
         const pts = data.points || [];
 
@@ -121,9 +119,8 @@
                                 fillOpacity: 0.18, interactive: false }).addTo(layer);
             L.circleMarker(u, { radius: 8, color: '#fff', weight: 3,
                                 fillColor: USER, fillOpacity: 1 })
-                .bindTooltip('Vous êtes ici').addTo(layer);
+                .bindTooltip(T.ici).addTo(layer);
 
-            // On cadre l'utilisateur et les 5 pharmacies les plus proches
             const nearest = pts.filter(p => p.km != null && p.focus !== false)
                 .sort((a, b) => a.km - b.km).slice(0, 5).map(p => [p.lat, p.lng]);
             focus = [u].concat(nearest);

@@ -1,3 +1,101 @@
 <resources>
     <string name="app_name">PharmaciesDeGarde</string>
+    <string name="accueil">Accueil</string>
+    <string name="favoris">Favoris</string>
+    <string name="profil">Profil</string>
+    <string name="aucun_favori">Aucun favori pour le moment</string>
+    <string name="mes_informations">Mes informations</string>
+    <string name="nom">Nom</string>
+    <string name="email">Adresse e-mail</string>
+    <string name="langue">Langue</string>
+    <string name="deconnexion">Se déconnecter</string>
+    <string name="bonsoir">Bonsoir</string>
+    <string name="bonsoir_nom">Bonsoir, %1$s</string>
+    <string name="notifications">Notifications</string>
+    <string name="titre_app">PHARMACIES DE GARDE</string>
+    <string name="mon_espace">Mon espace</string>
+    <string name="mon_application">Mon application</string>
+    <string name="localisation">Localisation</string>
+    <string name="localisation_detail">La Marsa, Tunis</string>
+    <string name="notifications_detail">Alertes et mises à jour</string>
+    <string name="rappels">Rappels santé</string>
+    <string name="rappels_detail">Prises et renouvellements</string>
+    <string name="parametres">Paramètres</string>
+    <string name="parametres_detail">Langue, thème et accessibilité</string>
+    <string name="prototype">Prototype</string>
+    <string name="etats">États système</string>
+    <string name="etats_detail">Vide, chargement et hors ligne</string>
+    <string name="changer_espace">Changer d’espace</string>
+    <string name="changer_espace_detail">Utilisateur, Pharmacien, Administrateur</string>
+    <string name="compte">Compte</string>
+    <string name="deconnexion_detail">Revenir à l’écran de connexion</string>
+    <string name="date_heure">%1$s à %2$s</string>
+    <string name="garde_jour">Garde de jour</string>
+    <string name="garde_nuit">Garde de nuit</string>
+    <string name="garde_24h">Garde 24h</string>
+    <string name="garde_weekend">Garde de week-end</string>
+    <string name="garde_ferie">Jour férié</string>
+    <string name="statut_de_garde">OFFICIELLEMENT DE GARDE</string>
+    <string name="statut_confirme_pharmacie">CONFIRMÉ OUVERT (PHARMACIE)</string>
+    <string name="statut_fermee">FERMÉE</string>
+    <string name="jusqua">JUSQU’À %1$s</string>
+    <string name="retour">RETOUR %1$s</string>
+    <string name="statut_confirmee_ouverte">CONFIRMÉE OUVERTE</string>
+    <string name="statut_signalee_fermee">SIGNALÉE FERMÉE</string>
+    <string name="statut_confirmee_fermee">CONFIRMÉE FERMÉE</string>
+    <string name="statut_a_verifier">À VÉRIFIER</string>
+    <string name="statut_non_confirmee">NON CONFIRMÉE</string>
+    <string name="rechercher_medicament">Rechercher un médicament</string>
+    <string name="trouver_proche">Trouvez-le dans les pharmacies proches</string>
+    <string name="pres_de_moi">Près de moi</string>
+    <string name="actif">Actif</string>
+    <string name="en_cours">En cours (%1$d)</string>
+    <string name="plus_tard">Plus tard (%1$d)</string>
+    <string name="toutes">Toutes</string>
+    <string name="reessayer">Réessayer</string>
+    <string name="vide_en_cours">Aucune pharmacie de garde en ce moment.</string>
+    <string name="vide_plus_tard">Aucune autre garde prévue aujourd’hui.</string>
+    <string name="vide_toutes">Aucune garde aujourd’hui.</string>
+    <string name="voir_toutes">Voir toutes les gardes de la journée</string>
+    <string name="position_introuvable">Position introuvable. Activez la localisation puis réessayez.</string>
+    <string name="autoriser_position">Autorisez l’accès à la position pour voir les pharmacies les plus proches.</string>
+    <string name="a_partir_de">À PARTIR DE %1$s</string>
+    <string name="jusqu_a">jusqu’à %1$s</string>
+    <string name="jusqu_demain">jusqu’à demain %1$s</string>
+    <string name="itineraire">Itinéraire</string>
+    <string name="choisir_region">Choisir une région</string>
+    <string name="toutes_regions">Toutes les régions</string>
+    <string name="legende_garde">De garde</string>
+    <string name="legende_confirmee">Confirmée</string>
+    <string name="legende_fermee">Fermée</string>
+    <string name="legende_tard">Plus tard</string>
+    <string name="legende_vous">Vous</string>
+    <string name="vous_ici">Vous êtes ici</string>
+    <string name="voir_fiche">Voir la fiche</string>
+    <string-array name="gouvernorats">
+        <item>Ariana</item>
+        <item>Béja</item>
+        <item>Ben Arous</item>
+        <item>Bizerte</item>
+        <item>Gabès</item>
+        <item>Gafsa</item>
+        <item>Jendouba</item>
+        <item>Kairouan</item>
+        <item>Kasserine</item>
+        <item>Kébili</item>
+        <item>Le Kef</item>
+        <item>Mahdia</item>
+        <item>Manouba</item>
+        <item>Médenine</item>
+        <item>Monastir</item>
+        <item>Nabeul</item>
+        <item>Sfax</item>
+        <item>Sidi Bouzid</item>
+        <item>Siliana</item>
+        <item>Sousse</item>
+        <item>Tataouine</item>
+        <item>Tozeur</item>
+        <item>Tunis</item>
+        <item>Zaghouan</item>
+    </string-array>
 </resources>

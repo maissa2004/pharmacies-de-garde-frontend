@@ -24,8 +24,11 @@ class TokenStore @Inject constructor(@ApplicationContext private val context: Co
     val role: Flow<String?> = context.authDataStore.data.map { it[ROLE] }
 
 
-    suspend fun save(token: String, nom: String, role: String) {
-        context.authDataStore.edit { it[TOKEN] = token; it[NOM] = nom; it[ROLE] = role }
+    private val EMAIL = stringPreferencesKey("email")
+    val email: Flow<String?> = context.authDataStore.data.map { it[EMAIL] }
+
+    suspend fun save(token: String, nom: String, role: String, email: String) {
+        context.authDataStore.edit { it[TOKEN] = token; it[NOM] = nom; it[ROLE] = role; it[EMAIL] = email }
     }
     suspend fun clear() = context.authDataStore.edit { it.clear() }
 }

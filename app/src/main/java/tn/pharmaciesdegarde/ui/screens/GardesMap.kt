@@ -12,13 +12,14 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import java.time.LocalDateTime
 import org.json.JSONArray
 import org.json.JSONObject
 import tn.pharmaciesdegarde.data.remote.GardeDto
 import tn.pharmaciesdegarde.viewmodel.UserLocation
-
+import tn.pharmaciesdegarde.R
 
 private class GardesMapBridge(private val onClick: (Long) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
@@ -44,9 +45,23 @@ fun GardesMap(
     var pageReady by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
+    val textes = JSONObject().apply {
+        listOf(
+            "garde" to R.string.legende_garde, "confirmee" to R.string.legende_confirmee,
+            "fermee" to R.string.legende_fermee, "tard" to R.string.legende_tard,
+            "vous" to R.string.legende_vous, "ici" to R.string.vous_ici, "fiche" to R.string.voir_fiche,
+            "DE_GARDE" to R.string.statut_de_garde,
+            "CONFIRMEE_PHARMACIE" to R.string.statut_confirme_pharmacie,
+            "CONFIRMEE_OUVERTE" to R.string.statut_confirmee_ouverte,
+            "SIGNALEE_FERMEE" to R.string.statut_signalee_fermee,
+            "CONFIRMEE_FERMEE" to R.string.statut_confirmee_fermee,
+            "NON_CONFIRMEE" to R.string.statut_non_confirmee,
+            "A_VERIFIER" to R.string.statut_a_verifier
+        ).forEach { (cle, id) -> put(cle, stringResource(id)) }
+    }.toString()
     // Une pharmacie = un marqueur (vert si au moins une de ses gardes est en cours).
     // Le JSON sert de clé : la carte ne se recentre que si son contenu change vraiment.
-    val json = remember(gardes, now, userLocation, focusIds) {        val points = JSONArray()
+    val json = remember(gardes, now, userLocation, focusIds,textes) {        val points = JSONArray()
         gardes.groupBy { it.pharmacie.id }.forEach { (_, list) ->
             val p = list.first().pharmacie
             val lat = p.latitude?.toDouble()
@@ -69,6 +84,7 @@ fun GardesMap(
         }
         JSONObject().apply {
             put("points", points)
+            put("textes", JSONObject(textes))
             if (userLocation != null) {
                 put("user", JSONObject().put("lat", userLocation.lat).put("lng", userLocation.lng))
             }

@@ -1,0 +1,100 @@
+<resources>
+    <string name="accueil">الرئيسية</string>
+    <string name="favoris">المفضلة</string>
+    <string name="profil">حسابي</string>
+    <string name="aucun_favori">لا توجد مفضلة حالياً</string>
+    <string name="mes_informations">معلوماتي</string>
+    <string name="nom">الاسم</string>
+    <string name="email">البريد الإلكتروني</string>
+    <string name="langue">اللغة</string>
+    <string name="deconnexion">تسجيل الخروج</string>
+    <string name="bonsoir">مساء الخير</string>
+    <string name="bonsoir_nom">مساء الخير، %1$s</string>
+    <string name="notifications">الإشعارات</string>
+    <string name="titre_app">صيدليات الحراسة</string>
+    <string name="mon_espace">فضائي</string>
+    <string name="mon_application">تطبيقي</string>
+    <string name="localisation">الموقع</string>
+    <string name="localisation_detail">المرسى، تونس</string>
+    <string name="notifications_detail">التنبيهات والمستجدات</string>
+    <string name="rappels">التذكيرات الصحية</string>
+    <string name="rappels_detail">تناول الأدوية وتجديدها</string>
+    <string name="parametres">الإعدادات</string>
+    <string name="parametres_detail">اللغة والمظهر وسهولة الاستخدام</string>
+    <string name="prototype">النموذج الأولي</string>
+    <string name="etats">حالات النظام</string>
+    <string name="etats_detail">فارغ، تحميل، دون اتصال</string>
+    <string name="changer_espace">تغيير الفضاء</string>
+    <string name="changer_espace_detail">مستخدم، صيدلي، مشرف</string>
+    <string name="compte">الحساب</string>
+    <string name="deconnexion_detail">العودة إلى شاشة الدخول</string>
+    <string name="date_heure">%1$s على %2$s</string>
+    <string name="garde_jour">حراسة نهارية</string>
+    <string name="garde_nuit">حراسة ليلية</string>
+    <string name="garde_24h">حراسة 24 ساعة</string>
+    <string name="garde_weekend">حراسة نهاية الأسبوع</string>
+    <string name="garde_ferie">يوم عطلة</string>
+    <string name="statut_de_garde">في الحراسة رسمياً</string>
+    <string name="statut_confirme_pharmacie">مفتوحة بتأكيد الصيدلية</string>
+    <string name="statut_fermee">مغلقة</string>
+    <string name="jusqua">إلى غاية %1$s</string>
+    <string name="retour">العودة %1$s</string>
+    <string name="statut_confirmee_ouverte">مؤكد أنها مفتوحة</string>
+    <string name="statut_signalee_fermee">أُبلغ عن إغلاقها</string>
+    <string name="statut_confirmee_fermee">مؤكد أنها مغلقة</string>
+    <string name="statut_a_verifier">يجب التحقق</string>
+    <string name="statut_non_confirmee">غير مؤكدة</string>
+    <string name="rechercher_medicament">البحث عن دواء</string>
+    <string name="trouver_proche">ابحث عنه في الصيدليات القريبة</string>
+    <string name="pres_de_moi">بالقرب مني</string>
+    <string name="actif">مفعّل</string>
+    <string name="en_cours">الآن (%1$d)</string>
+    <string name="plus_tard">لاحقاً (%1$d)</string>
+    <string name="toutes">الكل</string>
+    <string name="reessayer">إعادة المحاولة</string>
+    <string name="vide_en_cours">لا توجد صيدلية حراسة حالياً.</string>
+    <string name="vide_plus_tard">لا توجد حراسة أخرى مبرمجة اليوم.</string>
+    <string name="vide_toutes">لا توجد حراسة اليوم.</string>
+    <string name="voir_toutes">عرض كل حراسات اليوم</string>
+    <string name="position_introuvable">تعذر تحديد الموقع. فعّل خدمة الموقع ثم أعد المحاولة.</string>
+    <string name="autoriser_position">اسمح بالوصول إلى موقعك لرؤية أقرب الصيدليات.</string>
+    <string name="a_partir_de">ابتداءً من %1$s</string>
+    <string name="jusqu_a">إلى غاية %1$s</string>
+    <string name="jusqu_demain">إلى غاية غد %1$s</string>
+    <string name="itineraire">الاتجاهات</string>
+    <string name="choisir_region">اختر الولاية</string>
+    <string name="toutes_regions">كل الولايات</string>
+    <string name="legende_garde">حراسة</string>
+    <string name="legende_confirmee">مؤكدة</string>
+    <string name="legende_fermee">مغلقة</string>
+    <string name="legende_tard">لاحقاً</string>
+    <string name="legende_vous">أنت</string>
+    <string name="vous_ici">أنت هنا</string>
+    <string name="voir_fiche">عرض التفاصيل</string>
+    <string-array name="gouvernorats">
+        <item>أريانة</item>
+        <item>باجة</item>
+        <item>بن عروس</item>
+        <item>بنزرت</item>
+        <item>قابس</item>
+        <item>قفصة</item>
+        <item>جندوبة</item>
+        <item>القيروان</item>
+        <item>القصرين</item>
+        <item>قبلي</item>
+        <item>الكاف</item>
+        <item>المهدية</item>
+        <item>منوبة</item>
+        <item>مدنين</item>
+        <item>المنستير</item>
+        <item>نابل</item>
+        <item>صفاقس</item>
+        <item>سيدي بوزيد</item>
+        <item>سليانة</item>
+        <item>سوسة</item>
+        <item>تطاوين</item>
+        <item>توزر</item>
+        <item>تونس</item>
+        <item>زغوان</item>
+    </string-array>
+</resources>

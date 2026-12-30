@@ -60,8 +60,9 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.res.stringResource
 import tn.pharmaciesdegarde.viewmodel.ALL_REGIONS
-
+import tn.pharmaciesdegarde.R
 
 private val DAY_HOUR = DateTimeFormatter.ofPattern("dd/MM HH:mm")
 private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
@@ -646,7 +647,7 @@ fun RegionSheet(
         containerColor = Color.White
     ) {
         Text(
-            "Choisir une région",
+            stringResource(R.string.choisir_region),
             color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
         )
@@ -662,7 +663,7 @@ fun RegionSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        g, fontSize = 14.sp,
+                        nomRegion(g), fontSize = 14.sp,
                         color = if (isSelected) PrimaryBlue else TextInk,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                     )
