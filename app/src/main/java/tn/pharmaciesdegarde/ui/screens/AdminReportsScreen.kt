@@ -17,6 +17,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -117,12 +119,12 @@ fun AdminReportsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { AdminHeader(title = "Rapports & Audit", onBack = onBack) }
+        topBar = { AdminHeader(title = stringResource(R.string.rapports_audit), onBack = onBack) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             TabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.surface) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Statistiques") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Historique (${state.audit.size})") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.statistiques)) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("${stringResource(R.string.historique_tab)} (${state.audit.size})") })
             }
 
             if (state.loading) {
@@ -141,21 +143,21 @@ fun AdminReportsScreen(
                     ) {
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                StatBox("Pharmacies", "${s.totalPharmacies}", PrimaryBlue, Modifier.weight(1f))
-                                StatBox("Gardes", "${s.totalGardes}", GreenPharmacy, Modifier.weight(1f))
-                                StatBox("Pharmaciens", "${s.pharmaciensActifs}", Color(0xFF7C3AED), Modifier.weight(1f))
+                                StatBox(stringResource(R.string.pharmacies_titre), "${s.totalPharmacies}", PrimaryBlue, Modifier.weight(1f))
+                                StatBox(stringResource(R.string.gardes_stat), "${s.totalGardes}", GreenPharmacy, Modifier.weight(1f))
+                                StatBox(stringResource(R.string.pharmaciens_stat), "${s.pharmaciensActifs}", Color(0xFF7C3AED), Modifier.weight(1f))
                             }
                         }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                StatBox("Signalements", "${s.signalementsTotal}", Color(0xFFD97706), Modifier.weight(1f))
-                                StatBox("Confirmés", "${s.signalementsConfirmes}", GreenPharmacy, Modifier.weight(1f))
-                                StatBox("Invalidés", "${s.signalementsInvalides}", RedClosed, Modifier.weight(1f))
+                                StatBox(stringResource(R.string.signalements_titre), "${s.signalementsTotal}", Color(0xFFD97706), Modifier.weight(1f))
+                                StatBox(stringResource(R.string.confirmes_stat), "${s.signalementsConfirmes}", GreenPharmacy, Modifier.weight(1f))
+                                StatBox(stringResource(R.string.invalides_stat), "${s.signalementsInvalides}", RedClosed, Modifier.weight(1f))
                             }
                         }
                         item {
                             Text(
-                                "Répartition des gardes par gouvernorat",
+                                stringResource(R.string.repartition_gouvernorat),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold
@@ -185,7 +187,7 @@ fun AdminReportsScreen(
                         }
                         item {
                             Text(
-                                "Export CSV",
+                                stringResource(R.string.export_csv),
                                 color = MaterialTheme.colorScheme.onBackground,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold,
@@ -200,7 +202,7 @@ fun AdminReportsScreen(
                                 ) {
                                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Gardes CSV", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.gardes_csv), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 OutlinedButton(
                                     onClick = { viewModel.exportCsv("pharmacies", ::shareCsv) },
@@ -209,7 +211,7 @@ fun AdminReportsScreen(
                                 ) {
                                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Pharmacies CSV", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.pharmacies_csv), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -218,7 +220,7 @@ fun AdminReportsScreen(
             } else {
                 if (state.audit.isEmpty()) {
                     Box(Modifier.fillMaxSize(), Alignment.Center) {
-                        Text("Aucune action enregistrée", color = TextMuted)
+                        Text("Aucune action enregistrée", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     LazyColumn(
@@ -235,11 +237,11 @@ fun AdminReportsScreen(
                             ) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(log.action, color = PrimaryBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text(log.date.take(16).replace('T', ' '), color = TextMuted, fontSize = 11.sp)
+                                    Text(log.date.take(16).replace('T', ' '), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Text(log.details, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                                Text(log.acteurEmail, color = TextMuted, fontSize = 11.sp)
+                                Text(log.acteurEmail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             }
                         }
                     }

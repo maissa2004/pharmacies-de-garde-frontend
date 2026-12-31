@@ -39,6 +39,17 @@ class OfflineCache @Inject constructor(
     private val pharmaciesKey = stringPreferencesKey("pharmacies_list")
     private fun pharmacieKey(id: Long) = stringPreferencesKey("pharmacie_$id")
 
+    companion object {
+        private const val CACHE_TTL_MS = 24 * 60 * 60 * 1000L // 24 heures
+    }
+
+    private fun isExpired(savedAt: Long): Boolean =
+        System.currentTimeMillis() - savedAt > CACHE_TTL_MS
+
+    suspend fun clear() {
+        context.offlineDataStore.edit { it.clear() }
+    }
+
     suspend fun saveGardes(gouvernorat: String?, items: List<GardeDto>): Long {
         val now = System.currentTimeMillis()
         val payload = json.encodeToString(CachedGardes(now, items))
@@ -48,7 +59,8 @@ class OfflineCache @Inject constructor(
 
     suspend fun loadGardes(gouvernorat: String?): CachedGardes? {
         val raw = context.offlineDataStore.data.first()[gardesKey(gouvernorat)] ?: return null
-        return runCatching { json.decodeFromString<CachedGardes>(raw) }.getOrNull()
+        val cached = runCatching { json.decodeFromString<CachedGardes>(raw) }.getOrNull() ?: return null
+        return if (isExpired(cached.savedAt)) null else cached
     }
 
     suspend fun savePharmacies(items: List<PharmacieDto>): Long {
@@ -60,7 +72,8 @@ class OfflineCache @Inject constructor(
 
     suspend fun loadPharmacies(): CachedPharmacies? {
         val raw = context.offlineDataStore.data.first()[pharmaciesKey] ?: return null
-        return runCatching { json.decodeFromString<CachedPharmacies>(raw) }.getOrNull()
+        val cached = runCatching { json.decodeFromString<CachedPharmacies>(raw) }.getOrNull() ?: return null
+        return if (isExpired(cached.savedAt)) null else cached
     }
 
     suspend fun savePharmacie(p: PharmacieDto) {

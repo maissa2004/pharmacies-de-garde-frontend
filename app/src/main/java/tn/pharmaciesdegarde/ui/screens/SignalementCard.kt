@@ -48,7 +48,7 @@ fun SignalementCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(38.dp).background(Color.White, CircleShape),
+                Modifier.size(38.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Default.Campaign, contentDescription = null, tint = PrimaryBlue)
@@ -57,12 +57,12 @@ fun SignalementCard(
             Column {
                 Text(
                     "Vous êtes sur place ?",
-                    color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     if (choix == null) "Aidez les autres en un seul geste"
                     else "Merci pour votre contribution !",
-                    color = TextMuted, fontSize = 11.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                 )
             }
         }
@@ -105,7 +105,7 @@ private fun TuileSignalement(
         label = "scale"
     )
     val fond by animateColorAsState(if (selected) couleur else Color.White, label = "fond")
-    val texte by animateColorAsState(if (selected) Color.White else TextInk, label = "texte")
+    val texte by animateColorAsState(if (selected) Color.White else MaterialTheme.colorScheme.onSurface, label = "texte")
 
     Surface(
         onClick = onClick,
@@ -133,7 +133,7 @@ private fun TuileSignalement(
             }
             Spacer(Modifier.height(8.dp))
             Text(titre, color = texte, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(detail, color = if (selected) Color.White else TextMuted, fontSize = 10.sp)
+            Text(detail, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         }
     }
 }

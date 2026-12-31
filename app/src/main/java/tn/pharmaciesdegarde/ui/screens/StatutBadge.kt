@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,7 +56,7 @@ fun StatutBadge(statut: String, jusqua: String? = null) {
         "SIGNALEE_FERMEE" -> stringResource(R.string.statut_signalee_fermee) to RedClosed
         "CONFIRMEE_FERMEE" -> stringResource(R.string.statut_confirmee_fermee) to RedClosed
         "A_VERIFIER" -> stringResource(R.string.statut_a_verifier) to Color(0xFFB7791F)
-        else -> stringResource(R.string.statut_non_confirmee) to TextMuted
+        else -> stringResource(R.string.statut_non_confirmee) to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,

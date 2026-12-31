@@ -106,16 +106,16 @@ fun SignalerErreurSheet(
             if (ui.ok) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     CocheAnimee()
-                    Text("Merci pour votre aide !", color = TextInk, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Un administrateur va vérifier cette information.", color = TextMuted, fontSize = 13.sp)
+                    Text("Merci pour votre aide !", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Un administrateur va vérifier cette information.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = { fermer() }, Modifier.fillMaxWidth()) { Text("Fermer") }
                 }
                 return@Column
             }
 
-            Text("Qu'est-ce qui ne va pas ?", color = TextInk, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text(p.nom, color = TextMuted, fontSize = 13.sp)
+            Text("Qu'est-ce qui ne va pas ?", color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(p.nom, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
 
             Erreur.entries.chunked(2).forEach { ligne ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -124,12 +124,12 @@ fun SignalerErreurSheet(
                         val forme = RoundedCornerShape(14.dp)
                         Text(
                             e.label,
-                            color = if (choisi) PrimaryBlue else TextInk,
+                            color = if (choisi) PrimaryBlue else MaterialTheme.colorScheme.onSurface,
                             fontSize = 13.sp,
                             fontWeight = if (choisi) FontWeight.Bold else FontWeight.Normal,
                             modifier = Modifier.weight(1f).clip(forme)
-                                .background(if (choisi) PrimaryBlueSoft else BackgroundLight)
-                                .border(1.dp, if (choisi) PrimaryBlue else BorderLine, forme)
+                                .background(if (choisi) PrimaryBlueSoft else MaterialTheme.colorScheme.background)
+                                .border(1.dp, if (choisi) PrimaryBlue else MaterialTheme.colorScheme.outline, forme)
                                 .clickable(enabled = !ui.envoi) { type = e; viewModel.reinitialiser() }
                                 .padding(14.dp)
                         )
@@ -146,7 +146,7 @@ fun SignalerErreurSheet(
                     Erreur.NOM -> p.nom
                     else -> null
                 }
-                actuelle?.let { Text("Affiché actuellement : $it", color = TextMuted, fontSize = 12.sp) }
+                actuelle?.let { Text("Affiché actuellement : $it", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
                 OutlinedTextField(
                     value = detail,
                     onValueChange = { if (it.length <= 300) detail = it },
@@ -174,19 +174,20 @@ fun SignalerErreurSheet(
 // Le coin corné de la photo : « quelque chose cloche sur cette fiche »
 @Composable
 fun CoinCorne(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val bgColor = MaterialTheme.colorScheme.background
     Row(modifier.clickable(onClickLabel = "Signaler une erreur", onClick = onClick)) {
         Text(
             "Une info a changé ?",
-            color = TextInk, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 10.dp, end = 6.dp)
-                .background(Color.White, RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         )
         Canvas(Modifier.size(56.dp)) {
             val w = size.width
             val vide = Path().apply { moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, w); close() }
             val pli = Path().apply { moveTo(0f, 0f); lineTo(0f, w); lineTo(w, w); close() }
-            drawPath(vide, BackgroundLight)
+            drawPath(vide, bgColor)
             drawPath(pli, Color.White)
             gribouillis(w * 0.14f, w * 0.72f, w * 0.4f)
         }
@@ -203,7 +204,7 @@ fun MarqueCorrection(onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("Faux ?", color = TextMuted, fontSize = 11.sp)
+        Text("Faux ?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Canvas(Modifier.size(width = 34.dp, height = 8.dp)) { gribouillis(0f, size.height / 2, size.width) }
     }
 }

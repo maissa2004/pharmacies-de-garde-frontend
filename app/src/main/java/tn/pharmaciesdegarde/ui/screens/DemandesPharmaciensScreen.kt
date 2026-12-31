@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -115,8 +117,8 @@ fun DemandesPharmaciensScreen(
     var validerTarget by remember { mutableStateOf<PharmacienDto?>(null) }
 
     Scaffold(
-        containerColor = BackgroundLight,
-        topBar = { AdminHeader(title = "Demandes pharmaciens", subtitle = "Modération", onBack = onBack) }
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { AdminHeader(title = stringResource(R.string.demandes_pharmaciens), subtitle = stringResource(R.string.admin_tab_moderation), onBack = onBack) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             when {
@@ -125,7 +127,7 @@ fun DemandesPharmaciensScreen(
                     Text(state.error!!, color = RedClosed, fontSize = 13.sp)
                     TextButton(onClick = viewModel::load) { Text("Réessayer") }
                 }
-                state.items.isEmpty() -> Text("Aucune demande en attente", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                state.items.isEmpty() -> Text("Aucune demande en attente", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.items, key = { it.id }) { p ->
                         DemandeCard(
@@ -148,7 +150,7 @@ fun DemandesPharmaciensScreen(
 
         AlertDialog(
             onDismissRequest = { validerTarget = null },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(20.dp),
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +166,7 @@ fun DemandesPharmaciensScreen(
                     Column {
                         Text(
                             "Valider le pharmacien",
-                            color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+                            color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             "Étape 1 sur 2 : affecter une pharmacie",
@@ -184,12 +186,12 @@ fun DemandesPharmaciensScreen(
                     ) {
                         Text(
                             target.nom,
-                            color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                            color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold
                         )
-                        Text(target.email, color = TextMuted, fontSize = 11.sp)
+                        Text(target.email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         Text(
                             "N° autorisation : ${target.numeroAutorisation ?: "—"}",
-                            color = TextMuted, fontSize = 11.sp
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                         )
                     }
 
@@ -221,7 +223,7 @@ fun DemandesPharmaciensScreen(
 
                     Text(
                         "Choisissez la pharmacie à affecter :",
-                        color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(8.dp))
 
@@ -260,7 +262,7 @@ fun DemandesPharmaciensScreen(
                                         )
                                         .border(
                                             1.dp,
-                                            if (isSelected) PrimaryBlue else Color(0xFFE5EAF2),
+                                            if (isSelected) PrimaryBlue else MaterialTheme.colorScheme.outlineVariant,
                                             RoundedCornerShape(12.dp)
                                         )
                                         .clickable { selectedPharmacieId = p.id }
@@ -278,12 +280,12 @@ fun DemandesPharmaciensScreen(
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             p.nom,
-                                            color = if (isSelected) PrimaryBlue else TextInk,
+                                            color = if (isSelected) PrimaryBlue else MaterialTheme.colorScheme.onSurface,
                                             fontSize = 13.sp, fontWeight = FontWeight.Bold
                                         )
                                         Text(
                                             "${p.ville} · ${p.gouvernorat}",
-                                            color = TextMuted, fontSize = 11.sp
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                                         )
                                     }
                                     if (isSelected) {
@@ -367,12 +369,12 @@ fun DemandesPharmaciensScreen(
         var motif by remember(target.id) { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { refusTarget = null },
-            containerColor = Color.White,
+            containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(20.dp),
             title = { Text("Refuser la demande", fontWeight = FontWeight.ExtraBold) },
             text = {
                 Column {
-                    Text("${target.nom} — ${target.email}", color = TextMuted, fontSize = 12.sp)
+                    Text("${target.nom} — ${target.email}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = motif, onValueChange = { motif = it },
@@ -398,14 +400,14 @@ private fun DemandeCard(p: PharmacienDto, saving: Boolean, onValider: () -> Unit
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .padding(14.dp)
     ) {
-        Text(p.nom, color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(p.email, color = TextMuted, fontSize = 12.sp)
+        Text(p.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(p.email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
-        Text("N° autorisation : ${p.numeroAutorisation ?: "—"}", color = TextMuted, fontSize = 12.sp)
+        Text("N° autorisation : ${p.numeroAutorisation ?: "—"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
 
         p.justificatif?.let { path ->
             Spacer(Modifier.height(4.dp))

@@ -153,7 +153,7 @@ fun RegisterScreen(
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextInk)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = MaterialTheme.colorScheme.onSurface)
             }
 
             Spacer(Modifier.height(4.dp))
@@ -170,11 +170,11 @@ fun RegisterScreen(
                         "PHARMACIES DE GARDE", color = GreenPharmacy,
                         fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
                     )
-                    Text("Créer votre compte", color = TextInk, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Créer votre compte", color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text("Quelques informations suffisent pour commencer.", color = TextMuted, fontSize = 12.sp)
+            Text("Quelques informations suffisent pour commencer.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
 
             Spacer(Modifier.height(18.dp))
 
@@ -203,7 +203,7 @@ fun RegisterScreen(
                     Text(
                         "Votre demande d'inscription pharmacien est en attente de validation par l'administrateur. " +
                                 "Vous pourrez vous connecter une fois votre compte validé.",
-                        color = TextMuted, fontSize = 13.sp, lineHeight = 19.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 19.sp,
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(24.dp))
@@ -303,7 +303,7 @@ fun RegisterScreen(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Votre demande sera examinée par un administrateur avant activation du compte.",
-                        color = TextMuted, fontSize = 11.sp, lineHeight = 16.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 16.sp
                     )
                 }
 
@@ -333,7 +333,7 @@ fun RegisterScreen(
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "En continuant, vous acceptez les conditions d'utilisation et la politique de confidentialité.",
-                    color = TextMuted, fontSize = 10.sp, textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -368,7 +368,7 @@ fun AuthField(
                     Icon(
                         if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                         contentDescription = "Afficher ou masquer le mot de passe",
-                        tint = TextMuted
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -381,10 +381,10 @@ fun AuthField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             focusedBorderColor = PrimaryBlue,
-            unfocusedBorderColor = BorderLine
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier.fillMaxWidth()
     )
@@ -416,7 +416,7 @@ private fun PasswordStrength(password: String) {
                         .weight(1f)
                         .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(if (i < level) color else BorderLine)
+                        .background(if (i < level) color else MaterialTheme.colorScheme.outline)
                 )
             }
         }

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -53,7 +54,7 @@ private fun TabItem(label: String, selected: Boolean, modifier: Modifier, onClic
             label,
             fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) PrimaryBlue else TextMuted
+            color = if (selected) PrimaryBlue else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -87,19 +88,19 @@ private fun RoleChip(
             .height(44.dp)
             .clip(shape)
             .background(if (selected) GreenSoft else Color.White)
-            .border(1.dp, if (selected) GreenPharmacy else BorderLine, shape)
+            .border(1.dp, if (selected) GreenPharmacy else MaterialTheme.colorScheme.outline, shape)
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             icon, contentDescription = null, modifier = Modifier.size(18.dp),
-            tint = if (selected) GreenPharmacy else TextMuted
+            tint = if (selected) GreenPharmacy else MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.width(8.dp))
         Text(
             label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            color = if (selected) GreenPharmacy else TextInk
+            color = if (selected) GreenPharmacy else MaterialTheme.colorScheme.onSurface
         )
     }
 }

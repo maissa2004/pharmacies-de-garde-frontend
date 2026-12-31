@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,6 +97,23 @@ class NotificationsViewModel @Inject constructor(
         }
     }
 
+    fun marquerToutesLues() {
+        viewModelScope.launch {
+            repo.marquerToutesNotificationsLues().onSuccess {
+                remoteItems.value = remoteItems.value.map { it.copy(lu = true) }
+            }
+        }
+    }
+
+    fun marquerLue(id: Long) {
+        if (id < 0) return // local notification
+        viewModelScope.launch {
+            repo.marquerNotificationLue(id).onSuccess {
+                remoteItems.value = remoteItems.value.map { if (it.id == id) it.copy(lu = true) else it }
+            }
+        }
+    }
+
     fun saveConfig(newConfig: GardeAlertConfig, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             alertStore.saveConfig(newConfig)
@@ -145,6 +163,8 @@ fun NotificationsScreen(
         }
     }
 
+    val hasUnread = items.any { !it.lu && it.id >= 0 }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -153,6 +173,13 @@ fun NotificationsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.precedent))
+                    }
+                },
+                actions = {
+                    if (hasUnread) {
+                        TextButton(onClick = viewModel::marquerToutesLues) {
+                            Text(stringResource(R.string.tout_marquer_lu), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -168,9 +195,14 @@ fun NotificationsScreen(
                 )
             }
 
-            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            PullToRefreshBox(
+                isRefreshing = loading,
+                onRefresh = viewModel::charger,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
                 when {
-                    loading && items.isEmpty() -> CircularProgressIndicator()
+                    loading && items.isEmpty() -> SkeletonCardList(count = 5)
                     error != null && items.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(error.orEmpty(), color = RedClosed)
                         TextButton(onClick = viewModel::charger) { Text(stringResource(R.string.reessayer)) }
@@ -178,7 +210,7 @@ fun NotificationsScreen(
                     items.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(Icons.Default.NotificationsNone, null, tint = PrimaryBlue, modifier = Modifier.size(48.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text(stringResource(R.string.aucune_notification), color = TextInk, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.aucune_notification), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     }
                     else -> LazyColumn(
                         Modifier.fillMaxSize(),
@@ -194,6 +226,7 @@ fun NotificationsScreen(
                             }
                             items(liste, key = { it.id }) { n ->
                                 LigneNotif(n, dernier = n.id == liste.last().id, ancien = jour == labelPlusTot) {
+                                    if (!n.lu) viewModel.marquerLue(n.id)
                                     onPharmacieClick(n.pharmacieId)
                                 }
                             }
@@ -264,11 +297,11 @@ private fun QuartierAlertCard(
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.alerte_quartier_titre),
-                color = TextInk,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text(subtitle, color = TextMuted, fontSize = 12.sp)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
         Icon(Icons.Default.Tune, contentDescription = null, tint = if (active) GreenPharmacy else PrimaryBlue)
     }
@@ -324,7 +357,7 @@ private fun QuartierAlertSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             Modifier
@@ -337,7 +370,7 @@ private fun QuartierAlertSheet(
         ) {
             Text(
                 stringResource(R.string.alerte_quartier_titre),
-                color = TextInk,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -349,7 +382,7 @@ private fun QuartierAlertSheet(
             ) {
                 Text(
                     stringResource(R.string.activer_alertes_quartier),
-                    color = TextInk,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f)
@@ -411,7 +444,7 @@ private fun QuartierAlertSheet(
                 )
             }
 
-            gpsMsg?.let { Text(it, color = TextMuted, fontSize = 12.sp) }
+            gpsMsg?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
 
             Button(
                 onClick = {
@@ -462,11 +495,13 @@ private fun LigneNotif(n: NotificationDto, dernier: Boolean, ancien: Boolean, on
         else -> "%02d:%02d".format(date.hour, date.minute)
     }
 
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
+
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
         Box(
             Modifier.width(40.dp).fillMaxHeight().drawBehind {
                 if (!dernier) drawLine(
-                    Color(0xFFE5EAF2),
+                    lineColor,
                     Offset(size.width / 2, 40.dp.toPx()),
                     Offset(size.width / 2, size.height),
                     2.dp.toPx()
@@ -483,13 +518,26 @@ private fun LigneNotif(n: NotificationDto, dernier: Boolean, ancien: Boolean, on
                 .weight(1f)
                 .padding(bottom = 10.dp)
                 .clip(RoundedCornerShape(4.dp, 18.dp, 18.dp, 18.dp))
-                .background(couleur.copy(alpha = 0.08f))
+                .background(if (!n.lu) couleur.copy(alpha = 0.14f) else couleur.copy(alpha = 0.06f))
                 .clickable(onClick = onClick)
                 .padding(12.dp)
         ) {
-            Text(n.message, color = TextInk, fontSize = 14.sp, lineHeight = 20.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!n.lu) {
+                    Box(Modifier.size(8.dp).background(couleur, CircleShape))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    n.message,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = if (!n.lu) FontWeight.SemiBold else FontWeight.Normal,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             Spacer(Modifier.height(4.dp))
-            Text(moment, color = TextMuted, fontSize = 11.sp)
+            Text(moment, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
     }
 }

@@ -18,10 +18,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.data.remote.PharmacieDto
 import java.time.LocalTime
 import coil.compose.AsyncImage
@@ -88,8 +90,14 @@ private fun Devanture(look: Look, modifier: Modifier) {
 @Composable
 private fun Pastille(p: PharmacieDto, modifier: Modifier = Modifier) {
     val l = look(p.statut)
+    val label = when {
+        p.statut == "DE_GARDE" -> stringResource(R.string.statut_de_garde)
+        l == Look.OUVERTE -> stringResource(R.string.statut_ouverte)
+        l == Look.FERMEE -> stringResource(R.string.statut_fermee)
+        else -> stringResource(R.string.statut_a_verifier)
+    }
     Text(
-        if (p.statut == "DE_GARDE") "De garde" else l.libelle,
+        label,
         modifier.clip(CircleShape).background(l.fond).padding(horizontal = 12.dp, vertical = 5.dp),
         color = l.fonce, fontSize = 11.sp, fontWeight = FontWeight.Bold
     )
@@ -98,17 +106,19 @@ private fun Pastille(p: PharmacieDto, modifier: Modifier = Modifier) {
 @Composable
 private fun BarreHoraires(horaires: String?, repere: Boolean = false) {
     val p = plage(horaires)
+    val trackColor = MaterialTheme.colorScheme.outlineVariant
+    val markerColor = MaterialTheme.colorScheme.onSurface
     Canvas(Modifier.fillMaxWidth().height(if (repere) 16.dp else 7.dp)) {
         val h = 7.dp.toPx()
         val y = (size.height - h) / 2
-        drawRoundRect(Color(0xFFE5ECE9), Offset(0f, y), Size(size.width, h), CornerRadius(h))
+        drawRoundRect(trackColor, Offset(0f, y), Size(size.width, h), CornerRadius(h))
         if (p != null) drawRoundRect(
             Vert, Offset(size.width * p.first / 1440f, y),
             Size(size.width * (p.second - p.first) / 1440f, h), CornerRadius(h)
         )
         if (repere) {
             val x = size.width * LocalTime.now().toSecondOfDay() / 86400f
-            drawLine(Encre, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
+            drawLine(markerColor, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
         }
     }
 }
@@ -116,17 +126,17 @@ private fun BarreHoraires(horaires: String?, repere: Boolean = false) {
 @Composable
 private fun Infos(p: PharmacieDto, onFiche: () -> Unit) {
     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(p.nom, color = Encre, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+        Text(p.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
             minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.LocationOn, null, Modifier.size(14.dp), tint = Gris)
-            Text(p.ville, color = Gris, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Default.LocationOn, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(p.ville, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(if (plage(p.horaires) != null) p.horaires!! else "Horaires à confirmer",
-            color = Encre, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (plage(p.horaires) != null) p.horaires!! else stringResource(R.string.horaires_a_confirmer),
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         BarreHoraires(p.horaires)
         TextButton(onClick = onFiche, contentPadding = PaddingValues(0.dp)) {
-            Text("Voir la fiche →", color = Vert, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.voir_la_fiche), color = Vert, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -146,14 +156,14 @@ fun CarteFavori(
             IconButton(
                 onClick = onRetirer,
                 modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp)
-                    .clip(CircleShape).background(Color.White)
+                    .clip(CircleShape).background(MaterialTheme.colorScheme.surface)
             ) { Icon(Icons.Default.Favorite, "Retirer des favoris", tint = Coeur) }
             Pastille(p, Modifier.align(Alignment.BottomStart).padding(10.dp))
         }
     }
     Card(
         onClick = onFiche, modifier = modifier, shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         if (large) Row(Modifier.height(IntrinsicSize.Min)) {
@@ -177,36 +187,36 @@ fun FicheFavori(
     onAppeler: () -> Unit,
     onItineraire: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onFermer, containerColor = Color.White) {
+    ModalBottomSheet(onDismissRequest = onFermer, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Visuel(p, Modifier.fillMaxWidth().height(180.dp))
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Pastille(p)
-                Text(p.nom, color = Encre, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                Text("${p.adresse}, ${p.ville}, ${p.gouvernorat}", color = Gris, fontSize = 13.sp)
+                Text(p.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Text("${p.adresse}, ${p.ville}, ${p.gouvernorat}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFF0F7F3)).padding(16.dp),
+                        .background(MaterialTheme.colorScheme.surfaceVariant).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Horaires du jour", color = Encre, fontWeight = FontWeight.Bold)
-                    Text(p.horaires?.ifBlank { null } ?: "Horaires à confirmer", color = Gris)
+                    Text(stringResource(R.string.horaires_du_jour), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text(p.horaires?.ifBlank { null } ?: stringResource(R.string.horaires_a_confirmer), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     BarreHoraires(p.horaires, repere = true)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         listOf("00 h", "06 h", "12 h", "18 h", "24 h").forEach {
-                            Text(it, color = Gris, fontSize = 10.sp)
+                            Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onAppeler, modifier = Modifier.weight(1f)) { Text("Appeler") }
-                    OutlinedButton(onClick = onItineraire, modifier = Modifier.weight(1f)) { Text("Itinéraire") }
+                    OutlinedButton(onClick = onAppeler, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.appeler)) }
+                    OutlinedButton(onClick = onItineraire, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.itineraire)) }
                 }
                 Button(
                     onClick = onFicheComplete, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Vert)
-                ) { Text("Voir la fiche complète") }
-                TextButton(onClick = onRetirer) { Text("Retirer des favoris", color = Coeur) }
+                ) { Text(stringResource(R.string.voir_fiche_complete)) }
+                TextButton(onClick = onRetirer) { Text(stringResource(R.string.retirer_favoris), color = Coeur) }
             }
         }
     }

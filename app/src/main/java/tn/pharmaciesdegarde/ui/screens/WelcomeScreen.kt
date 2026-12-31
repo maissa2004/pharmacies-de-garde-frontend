@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tn.pharmaciesdegarde.R
 import tn.pharmaciesdegarde.ui.theme.*
-
+import androidx.compose.material3.MaterialTheme
 @Composable
 fun WelcomeScreen(
     onStart: () -> Unit,
@@ -51,14 +51,14 @@ fun WelcomeScreen(
                 .size(220.dp)
                 .align(Alignment.TopEnd)
                 .offset(x = 90.dp, y = (-40).dp)
-                .border(1.dp, BorderLine, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         )
         Box(
             modifier = Modifier
                 .size(200.dp)
                 .align(Alignment.CenterStart)
                 .offset(x = (-110).dp, y = 120.dp)
-                .border(1.dp, BorderLine, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
         )
 
         Column(
@@ -76,7 +76,7 @@ fun WelcomeScreen(
                 modifier = Modifier
                     .size(150.dp)
                     .shadow(16.dp, CircleShape, ambientColor = PrimaryBlue, spotColor = PrimaryBlue)
-                    .background(Color.White, CircleShape),
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -101,7 +101,7 @@ fun WelcomeScreen(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "Pharmacies de garde",
-                color = TextInk,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center
@@ -109,7 +109,7 @@ fun WelcomeScreen(
             Spacer(Modifier.height(12.dp))
             Text(
                 text = "Trouvez rapidement une pharmacie ouverte et vérifiez la disponibilité de vos médicaments partout en Tunisie.",
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
                 textAlign = TextAlign.Center
@@ -164,14 +164,14 @@ fun WelcomeScreen(
 private fun FeatureChip(icon: ImageVector, label: String) {
     Row(
         modifier = Modifier
-            .background(Color.White, RoundedCornerShape(12.dp))
-            .border(1.dp, BorderLine, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = TextInk, modifier = Modifier.size(14.dp))
-        Text(label, color = TextInk, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(14.dp))
+        Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

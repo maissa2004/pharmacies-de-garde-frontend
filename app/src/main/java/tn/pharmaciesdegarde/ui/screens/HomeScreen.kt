@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -67,11 +68,11 @@ private enum class GardeFilter { ONGOING, LATER, ALL }
 private fun StatusChip(label: String, selected: Boolean, color: Color, onClick: () -> Unit) {
     Text(
         label,
-        color = if (selected) Color.White else TextInk,
+        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) color else Color(0xFFF1F5F9))
+            .background(if (selected) color else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )
@@ -225,8 +226,7 @@ fun HomeScreen(
                         )
                     }
                     Spacer(Modifier.width(4.dp))
-                    IconButton(onClick = onNotificationsClick) {
-                        Icon(Icons.Default.Notifications, contentDescription = stringResource(R.string.notifications), tint = MaterialTheme.colorScheme.onSurface)                    }
+                    NotificationBellButton(onClick = onNotificationsClick)
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -234,11 +234,16 @@ fun HomeScreen(
         bottomBar = { UserBottomBar(UserTab.ACCUEIL, onTabSelect) }
 
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        PullToRefreshBox(
+            isRefreshing = state.loading,
+            onRefresh = { viewModel.loadGardes() },
+            modifier = Modifier.fillMaxSize().padding(padding)
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
 
             // Carte Rechercher un médicament
             item {
@@ -259,7 +264,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.rechercher_medicament), color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.trouver_proche), color = TextMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.trouver_proche), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = PrimaryBlue)
                 }
@@ -300,7 +305,7 @@ fun HomeScreen(
                                 .height(40.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(if (nearMe) GreenPharmacy else Color.White)
-                                .border(1.dp, if (nearMe) GreenPharmacy else Color(0xFFE5EAF2), RoundedCornerShape(20.dp))
+                                .border(1.dp, if (nearMe) GreenPharmacy else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
                                 .clickable(enabled = !locating) { onNearMeClick() }
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -383,7 +388,7 @@ fun HomeScreen(
                                 GardeFilter.LATER -> R.string.vide_plus_tard
                                 GardeFilter.ALL -> R.string.vide_toutes
                             }),
-                            color = TextMuted, fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else items(filtered, key = { it.id }) { g ->
@@ -407,6 +412,7 @@ fun HomeScreen(
                     )
                 }
             }
+        }
         }
     }
 
@@ -473,7 +479,7 @@ fun HomeScreen(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 nearestOpen.pharmacie.nom,
-                                color = TextInk,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -482,7 +488,7 @@ fun HomeScreen(
                                     if (dist != null) append("$dist · ")
                                     append(nearestOpen.pharmacie.telephone)
                                 },
-                                color = TextMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 12.sp
                             )
                         }
@@ -550,8 +556,8 @@ private fun OpenGardeCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, shape)
-            .border(1.dp, Color(0xFFE5EAF2), shape)
+            .background(MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clip(shape)
             .clickable(onClick = onClick)
     ) {
@@ -571,11 +577,11 @@ private fun OpenGardeCard(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(g.pharmacie.nom, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(g.pharmacie.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.LocationOn, contentDescription = null,
-                        tint = if (distance != null) PrimaryBlue else TextMuted,
+                        tint = if (distance != null) PrimaryBlue else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(12.dp)
                     )
                     Spacer(Modifier.width(4.dp))
@@ -584,17 +590,17 @@ private fun OpenGardeCard(
                             if (distance != null) append("$distance · ")
                             append("${g.pharmacie.adresse} · ${g.pharmacie.ville}")
                         },
-                        color = TextMuted, fontSize = 11.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                     )
                 }
             }
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Voir la fiche", tint = TextMuted
+                contentDescription = "Voir la fiche", tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        HorizontalDivider(color = Color(0xFFE5EAF2))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
@@ -604,12 +610,12 @@ private fun OpenGardeCard(
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Schedule, contentDescription = null,
-                    tint = TextMuted, modifier = Modifier.size(14.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp)
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     "${type.libelle()} · ${untilText(g.fin(), today)}",
-                    color = TextMuted, fontSize = 11.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                 )
             }
             Row(

@@ -53,7 +53,7 @@ import tn.pharmaciesdegarde.viewmodel.RechercheMedicamentViewModel
 @Composable
 private fun Gelule(modifier: Modifier, contenu: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(Color.White)
+        modifier.fillMaxWidth().height(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface)
             .border(1.5.dp, Brush.horizontalGradient(listOf(PrimaryBlue, GreenPharmacy)), CircleShape),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -69,7 +69,7 @@ private fun Gelule(modifier: Modifier, contenu: @Composable RowScope.() -> Unit)
 @Composable
 fun BarreMedicament(onClick: () -> Unit) {
     Gelule(Modifier.clickable(onClickLabel = "Rechercher un médicament", onClick = onClick)) {
-        Text("Rechercher un médicament", color = TextMuted, fontSize = 14.sp)
+        Text("Rechercher un médicament", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
     }
 }
 
@@ -134,12 +134,12 @@ fun RechercheMedicamentScreen(
     }
     LaunchedEffect(Unit) { if (choisi == null) focus.requestFocus() }
 
-    Column(Modifier.fillMaxSize().background(BackgroundLight).statusBarsPadding().padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (choisi != null) viewModel.clearSelection() else onBack() }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextInk)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = MaterialTheme.colorScheme.onSurface)
             }
-            Text(choisi?.nomCommercial ?: "Médicaments", color = TextInk,
+            Text(choisi?.nomCommercial ?: "Médicaments", color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
         }
 
@@ -149,16 +149,16 @@ fun RechercheMedicamentScreen(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = TextInk, fontSize = 15.sp),
+                    textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier.weight(1f).focusRequester(focus),
                     decorationBox = { champ ->
-                        if (query.isEmpty()) Text("Nom ou molécule", color = TextMuted, fontSize = 15.sp)
+                        if (query.isEmpty()) Text("Nom ou molécule", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
                         champ()
                     }
                 )
                 if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
-                    Icon(Icons.Default.Close, contentDescription = "Effacer", tint = TextMuted)
+                    Icon(Icons.Default.Close, contentDescription = "Effacer", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { startVoiceSearch() }) {
                     Icon(
@@ -173,7 +173,7 @@ fun RechercheMedicamentScreen(
                 if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = GreenPharmacy)
             }
         } else {
-            Text("${choisi.nomGenerique} · ${choisi.dosage.orEmpty()}", color = TextMuted,
+            Text("${choisi.nomGenerique} · ${choisi.dosage.orEmpty()}", color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 13.sp, modifier = Modifier.padding(bottom = 12.dp))
 
             val active = choisi.id in state.alertes
@@ -188,7 +188,7 @@ fun RechercheMedicamentScreen(
                 Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(if (nearMe) GreenPharmacy else Color.White)
-                    .border(1.dp, if (nearMe) GreenPharmacy else BorderLine, RoundedCornerShape(20.dp))
+                    .border(1.dp, if (nearMe) GreenPharmacy else MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
                     .clickable {
                         if (nearMe) {
                             nearMe = false
@@ -228,21 +228,21 @@ fun RechercheMedicamentScreen(
 
         if (choisi == null) {
             if (state.medicaments.isEmpty() && !state.loading && state.error == null)
-                Text("Aucun résultat. Essayez le nom de la molécule.", color = TextMuted, fontSize = 13.sp)
+                Text("Aucun résultat. Essayez le nom de la molécule.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             LazyColumn {
                 items(state.medicaments, key = { it.id }) { m ->
                     Column(Modifier.fillMaxWidth().clickable { viewModel.selectMedicament(m) }.padding(vertical = 12.dp)) {
-                        Text(m.nomCommercial, color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(m.nomCommercial, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Text(listOfNotNull(m.nomGenerique, m.forme, m.dosage).joinToString(", "),
-                            color = TextMuted, fontSize = 12.sp)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
-                    HorizontalDivider(color = BorderLine)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
             }
         } else when {
             state.loadingPharmacies -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = GreenPharmacy)
             state.pharmacies.isEmpty() && state.error == null ->
-                Text("Aucune pharmacie n’a ce médicament en stock.", color = TextMuted, fontSize = 13.sp)
+                Text("Aucune pharmacie n’a ce médicament en stock.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             else -> {
                 val sortedPharmacies = remember(state.pharmacies, nearMe, userLat, userLng) {
                     if (nearMe && userLat != null && userLng != null) {
@@ -262,7 +262,7 @@ fun RechercheMedicamentScreen(
                             formatDistance(stockDistanceKm(userLat!!, userLng!!, p.latitude, p.longitude))
                         } else null
                         LignePharmacie(p, distLabel) { type -> viewModel.signaler(choisi.id, p.pharmacieId, type) }
-                        HorizontalDivider(color = BorderLine)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     }
                 }
             }
@@ -292,13 +292,13 @@ private fun LignePharmacie(p: PharmacieStockDto, distance: String? = null, onSig
     Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(p.pharmacieNom, color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(p.pharmacieNom, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 Text(
                     buildString {
                         if (distance != null) append("$distance · ")
                         append("${p.ville}, ${p.gouvernorat}")
                     },
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
             }

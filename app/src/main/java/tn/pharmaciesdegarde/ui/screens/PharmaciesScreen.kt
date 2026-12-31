@@ -16,12 +16,15 @@ import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -87,14 +90,14 @@ fun PharmaciesScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundLight,
-        topBar = { AdminHeader(title = "Pharmacies", onBack = onBack) }
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { AdminHeader(title = stringResource(R.string.pharmacies_titre), onBack = onBack) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it; page = 0 },
-                placeholder = { Text("Nom, ville ou téléphone") },
+                placeholder = { Text(stringResource(R.string.recherche_pharmacie_hint)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -120,15 +123,15 @@ fun PharmaciesScreen(
                     when {
                         searching -> "${filtered.size} résultat(s) sur ${state.pharmacies.size}"
                         totalPages > 1 -> "$from–$to sur ${filtered.size}"
-                        else -> "${filtered.size} établissement(s)"
+                        else -> stringResource(R.string.etablissements_count, filtered.size)
                     },
-                    color = TextMuted, fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
                 Button(
                     onClick = { viewModel.clearFormError(); viewModel.resetGeo(); showAdd = true },
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-                ) { Text("+ Ajouter", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.ajouter_btn), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
 
             Spacer(Modifier.height(12.dp))
@@ -141,32 +144,36 @@ fun PharmaciesScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            when {
-                state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                state.error != null -> Column(
-                    Modifier.fillMaxWidth().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(state.error!!, color = RedClosed, fontSize = 13.sp)
-                    TextButton(onClick = viewModel::load) { Text("Réessayer") }
-                }
-                filtered.isEmpty() -> Text(
-                    if (searching) "Aucun résultat pour « ${query.trim()} »" else "Aucune pharmacie",
-                    color = TextMuted, fontSize = 13.sp,
-                    modifier = Modifier.padding(16.dp)
-                )
-                else -> LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(pageItems, key = { it.id }) { p ->
-                        PharmacieCard(
-                            p = p,
-                            onMenuClick = { viewModel.clearFormError(); viewModel.resetGeo(); editingId = p.id }
-                        )
+            PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = viewModel::load,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                when {
+                    state.loading && pageItems.isEmpty() -> SkeletonCardList(count = 6)
+                    state.error != null -> Column(
+                        Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(state.error!!, color = RedClosed, fontSize = 13.sp)
+                        TextButton(onClick = viewModel::load) { Text("Réessayer") }
+                    }
+                    filtered.isEmpty() -> Text(
+                        if (searching) "Aucun résultat pour « ${query.trim()} »" else "Aucune pharmacie",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                    else -> LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(pageItems, key = { it.id }) { p ->
+                            PharmacieCard(
+                                p = p,
+                                onMenuClick = { viewModel.clearFormError(); viewModel.resetGeo(); editingId = p.id }
+                            )
+                        }
                     }
                 }
             }
@@ -181,7 +188,7 @@ fun PharmaciesScreen(
         ModalBottomSheet(
             onDismissRequest = { showAdd = false; editingId = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             PharmacieForm(
                 initial = editing,
@@ -217,8 +224,8 @@ private fun PharmacieCard(p: PharmacieDto, onMenuClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
             .padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -228,12 +235,12 @@ private fun PharmacieCard(p: PharmacieDto, onMenuClick: () -> Unit) {
         ) { Icon(Icons.Default.LocalPharmacy, contentDescription = null, tint = PrimaryBlue) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.nom, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(p.adresse, color = TextMuted, fontSize = 11.sp)
-            Text(p.telephone, color = TextMuted, fontSize = 11.sp)
+            Text(p.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(p.adresse, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(p.telephone, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
         IconButton(onClick = onMenuClick) {
-            Icon(Icons.Default.Menu, contentDescription = "Modifier ${p.nom}", tint = TextMuted)
+            Icon(Icons.Default.Menu, contentDescription = "Modifier ${p.nom}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -255,7 +262,7 @@ private fun GouvernoratDropdown(value: String, onSelected: (String) -> Unit) {
                 value = value,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Gouvernorat") },
+                label = { Text(stringResource(R.string.gouvernorat)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -274,8 +281,8 @@ private fun GouvernoratDropdown(value: String, onSelected: (String) -> Unit) {
                     .fillMaxWidth()
                     .heightIn(max = 260.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(12.dp))
-                    .background(Color.White)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
             ) {
                 LazyColumn {
                     items(GOUVERNORATS) { g ->
@@ -291,14 +298,14 @@ private fun GouvernoratDropdown(value: String, onSelected: (String) -> Unit) {
                             Text(
                                 g,
                                 fontSize = 14.sp,
-                                color = if (selected) PrimaryBlue else TextInk,
+                                color = if (selected) PrimaryBlue else MaterialTheme.colorScheme.onSurface,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
                             if (selected) {
                                 Icon(Icons.Default.Check, contentDescription = null, tint = PrimaryBlue)
                             }
                         }
-                        HorizontalDivider(color = Color(0xFFE5EAF2))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
@@ -350,8 +357,8 @@ private fun PharmacieForm(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                if (isEdit) "Modifier la pharmacie" else "Ajouter une pharmacie",
-                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                if (isEdit) "Modifier la pharmacie" else stringResource(R.string.ajouter_pharmacie_titre),
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
             )
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Fermer") }
         }
@@ -359,21 +366,21 @@ private fun PharmacieForm(
 
         OutlinedTextField(
             value = nom, onValueChange = { nom = it; onTyping() },
-            label = { Text("Nom officiel") }, placeholder = { Text("Pharmacie…") },
+            label = { Text(stringResource(R.string.nom_officiel)) }, placeholder = { Text("Pharmacie…") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = adresse, onValueChange = { adresse = it; onTyping() },
-            label = { Text("Adresse") }, placeholder = { Text("Rue, numéro, quartier") },
+            label = { Text(stringResource(R.string.adresse_label)) }, placeholder = { Text("Rue, numéro, quartier") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = ville, onValueChange = { ville = it; onTyping() },
-            label = { Text("Ville") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.ville_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
         )
         Spacer(Modifier.height(10.dp))
@@ -382,14 +389,14 @@ private fun PharmacieForm(
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = telephone, onValueChange = { telephone = it; onTyping() },
-            label = { Text("Téléphone") }, placeholder = { Text("+216…") },
+            label = { Text(stringResource(R.string.telephone_label)) }, placeholder = { Text("+216…") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next)
         )
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = horaires, onValueChange = { horaires = it; onTyping() },
-            label = { Text("Horaires d'ouverture") },
+            label = { Text(stringResource(R.string.horaires_label)) },
             placeholder = { Text("Ex. Lun–Sam 08:00–20:00") },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done)
@@ -407,13 +414,13 @@ private fun PharmacieForm(
             } else {
                 Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Localiser sur la carte", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.localiser_carte), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
 
         geo.message?.let {
             Spacer(Modifier.height(6.dp))
-            Text(it, color = if (geo.lat != null) TextMuted else RedClosed, fontSize = 12.sp)
+            Text(it, color = if (geo.lat != null) MaterialTheme.colorScheme.onSurfaceVariant else RedClosed, fontSize = 12.sp)
         }
 
         val initialFocus = remember(initial?.id) {
@@ -430,14 +437,14 @@ private fun PharmacieForm(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(260.dp)
-                .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
         )
         Spacer(Modifier.height(4.dp))
         Text(
             if (shownLat != null && shownLng != null)
                 "Position : %.5f, %.5f".format(shownLat, shownLng)
             else "Aucune position choisie : touchez la carte ou utilisez « Localiser »",
-            color = TextMuted, fontSize = 11.sp
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
         )
 
         error?.let {
@@ -517,7 +524,7 @@ private fun PaginationBar(current: Int, total: Int, onPage: (Int) -> Unit) {
         pageWindow(current, total).forEach { p ->
             if (p == null) {
                 Text(
-                    "…", color = TextMuted, fontSize = 12.sp,
+                    "…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.width(16.dp)
                 )
             } else {
@@ -544,15 +551,15 @@ private fun PageButton(
 ) {
     val contentColor = when {
         selected -> Color.White
-        enabled -> TextInk
-        else -> TextMuted.copy(alpha = 0.4f)
+        enabled -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
     }
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) PrimaryBlue else Color.White)
-            .border(1.dp, if (selected) PrimaryBlue else BorderLine, RoundedCornerShape(10.dp))
+            .border(1.dp, if (selected) PrimaryBlue else MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
             .clickable(enabled = enabled && !selected, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

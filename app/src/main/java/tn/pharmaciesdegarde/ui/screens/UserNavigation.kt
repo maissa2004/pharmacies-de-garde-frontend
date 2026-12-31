@@ -49,7 +49,7 @@ fun UserBottomBar(selected: UserTab, onSelect: (UserTab) -> Unit) {
 @Composable
 fun FavorisScreen(onSelect: (UserTab) -> Unit) {
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = { UserBottomBar(UserTab.FAVORIS, onSelect) }
     ) { padding ->
         Column(
@@ -59,10 +59,10 @@ fun FavorisScreen(onSelect: (UserTab) -> Unit) {
         ) {
             Icon(
                 Icons.Default.Favorite, contentDescription = null,
-                tint = TextMuted, modifier = Modifier.size(48.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp)
             )
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.aucun_favori), color = TextMuted, fontSize = 14.sp)
+            Text(stringResource(R.string.aucun_favori), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
         }
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Directions
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -25,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,6 +62,7 @@ fun GardeDto.debut(): LocalDateTime = LocalDateTime.parse(dateDebut)
 fun GardeDto.fin(): LocalDateTime = LocalDateTime.parse(dateFin)
 fun GardeDto.isOngoing(now: LocalDateTime) = !debut().isAfter(now) && !fin().isBefore(now)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GardesUserScreen(
     onBack: () -> Unit,
@@ -110,12 +114,12 @@ fun GardesUserScreen(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextInk)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Pharmacies de garde",
-                    color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
+                    stringResource(R.string.pharmacies_de_garde_titre),
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -134,9 +138,9 @@ fun GardesUserScreen(
                 )
                 FilterButton(
                     label = when (state.date) {
-                        null -> "Toutes dates"
-                        now.toLocalDate() -> "Aujourd'hui"
-                        tomorrow -> "Demain"
+                        null -> stringResource(R.string.toutes_dates)
+                        now.toLocalDate() -> stringResource(R.string.aujourd_hui)
+                        tomorrow -> stringResource(R.string.demain)
                         else -> state.date!!.format(USER_SHORT_DATE)
                     },
                     icon = Icons.Default.Event,
@@ -144,19 +148,19 @@ fun GardesUserScreen(
                     onClick = { showDates = true }
                 )
                 FilterButton(
-                    label = selectedType?.label ?: "Tous types",
+                    label = selectedType?.label ?: stringResource(R.string.tous_types),
                     icon = Icons.Default.FilterList,
                     active = selectedType != null,
                     onClick = { showTypes = true }
                 )
                 if (isToday) {
                     Text(
-                        "Ouvertes maintenant",
-                        color = if (onlyOpen) Color.White else TextInk,
+                        stringResource(R.string.ouvertes_maintenant),
+                        color = if (onlyOpen) Color.White else MaterialTheme.colorScheme.onSurface,
                         fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(20.dp))
-                            .background(if (onlyOpen) GreenPharmacy else Color(0xFFF1F5F9))
+                            .background(if (onlyOpen) GreenPharmacy else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { onlyOpen = !onlyOpen }
                             .padding(horizontal = 14.dp, vertical = 9.dp)
                     )
@@ -174,15 +178,18 @@ fun GardesUserScreen(
             }
 
             if (isToday && !state.loading && state.error == null) {
+                val isDark = LocalIsDarkTheme.current
                 Text(
-                    if (ongoingCount > 0) "$ongoingCount pharmacie(s) de garde en ce moment"
-                    else "Aucune pharmacie de garde en ce moment",
-                    color = if (ongoingCount > 0) GreenPharmacy else TextMuted,
+                    if (ongoingCount > 0) stringResource(R.string.gardes_en_ce_moment, ongoingCount)
+                    else stringResource(R.string.aucune_garde_en_ce_moment),
+                    color = if (ongoingCount > 0) GreenPharmacy else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            if (ongoingCount > 0) GreenSoft else Color(0xFFF1F5F9),
+                            if (ongoingCount > 0) {
+                                if (isDark) GreenPharmacy.copy(alpha = 0.16f) else GreenSoft
+                            } else MaterialTheme.colorScheme.surfaceVariant,
                             RoundedCornerShape(12.dp)
                         )
                         .padding(10.dp)
@@ -190,37 +197,44 @@ fun GardesUserScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            when {
-                state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-                state.error != null -> Column(
-                    Modifier.fillMaxWidth().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(state.error!!, color = RedClosed, fontSize = 13.sp)
-                    TextButton(onClick = viewModel::loadGardes) { Text("Réessayer") }
-                }
-                shown.isEmpty() -> Text(
-                    buildString {
-                        if (isToday && onlyOpen) append("Aucune pharmacie ouverte en ce moment")
-                        else append("Aucune pharmacie de garde pour cette date")
-                        append(" à ${state.gouvernorat}")
-                        selectedType?.let { append(" (${it.label.lowercase()})") }
-                        append(".")
-                        if (isToday && onlyOpen) append(" Désactivez « Ouvertes maintenant » pour voir toutes les gardes du jour.")
-                    },
-                    color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp)
-                )
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(shown, key = { it.id }) { g ->
-                        GardeUserCard(
-                            g = g,
-                            now = now,
-                            onClick = { onPharmacieClick(g.pharmacie.id) },
-                            onCall = { dial(context, g.pharmacie.telephone) },
-                            onDirections = { openInMaps(context, g.pharmacie) }
-                        )
+            PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = viewModel::loadGardes,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                when {
+                    state.loading && shown.isEmpty() -> SkeletonCardList(count = 5)
+                    state.error != null -> Column(
+                        Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(state.error!!, color = RedClosed, fontSize = 13.sp)
+                        TextButton(onClick = viewModel::loadGardes) { Text("Réessayer") }
+                    }
+                    shown.isEmpty() -> Text(
+                        buildString {
+                            if (isToday && onlyOpen) append("Aucune pharmacie ouverte en ce moment")
+                            else append("Aucune pharmacie de garde pour cette date")
+                            append(" à ${state.gouvernorat}")
+                            selectedType?.let { append(" (${it.label.lowercase()})") }
+                            append(".")
+                            if (isToday && onlyOpen) append(" Désactivez « Ouvertes maintenant » pour voir toutes les gardes du jour.")
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(16.dp)
+                    )
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(shown, key = { it.id }) { g ->
+                            GardeUserCard(
+                                g = g,
+                                now = now,
+                                onClick = { onPharmacieClick(g.pharmacie.id) },
+                                onCall = { dial(context, g.pharmacie.telephone) },
+                                onDirections = { openInMaps(context, g.pharmacie) }
+                            )
+                        }
                     }
                 }
             }
@@ -297,10 +311,10 @@ private fun GardeUserCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
             .border(
                 1.dp,
-                if (ongoing) GreenPharmacy else Color(0xFFE5EAF2),
+                if (ongoing) GreenPharmacy else MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(16.dp)
             )
             .clip(RoundedCornerShape(16.dp))
@@ -317,26 +331,26 @@ private fun GardeUserCard(
             if( ongoing || g.pharmacie.statut in listOf("SIGNALEE_FERMEE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE","CONFIRMEE_FERMEE")) {
                 StatutBadge(g.pharmacie.statut)
             } else {
-                Text(badgeText, color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(badgeText, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
 
             Spacer(Modifier.weight(1f))
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Voir la fiche", tint = TextMuted
+                contentDescription = "Voir la fiche", tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         Spacer(Modifier.height(8.dp))
-        Text(g.pharmacie.nom, color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(g.pharmacie.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(
             "${g.pharmacie.adresse} · ${g.pharmacie.ville}",
-            color = TextMuted, fontSize = 12.sp
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
         )
         Spacer(Modifier.height(2.dp))
         Text(
             "${type.label} · ${g.debut().format(USER_DAY_HOUR)} — ${g.fin().format(USER_DAY_HOUR)}",
-            color = TextMuted, fontSize = 11.sp
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
         )
 
         Spacer(Modifier.height(12.dp))
@@ -348,7 +362,7 @@ private fun GardeUserCard(
             ) {
                 Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Appeler", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.appeler), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             OutlinedButton(
                 onClick = onDirections,
@@ -357,7 +371,7 @@ private fun GardeUserCard(
             ) {
                 Icon(Icons.Default.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Itinéraire", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.itineraire), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -373,13 +387,13 @@ fun dial(context: Context, phone: String) {
 
 @Composable
 private fun FilterButton(label: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
-    val fg = if (active) Color.White else TextInk
+    val fg = if (active) Color.White else MaterialTheme.colorScheme.onSurface
     val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier
             .clip(shape)
-            .background(if (active) PrimaryBlue else Color.White, shape)
-            .border(1.dp, if (active) PrimaryBlue else Color(0xFFE5EAF2), shape)
+            .background(if (active) PrimaryBlue else MaterialTheme.colorScheme.surface, shape)
+            .border(1.dp, if (active) PrimaryBlue else MaterialTheme.colorScheme.outline, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -405,11 +419,11 @@ private fun <T> PickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Text(
             title,
-            color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
         )
         items.forEach { item ->
@@ -424,7 +438,7 @@ private fun <T> PickerSheet(
             ) {
                 Text(
                     label(item), fontSize = 14.sp,
-                    color = if (selected) PrimaryBlue else TextInk,
+                    color = if (selected) PrimaryBlue else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                 )
                 if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = PrimaryBlue)

@@ -14,7 +14,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tn.pharmaciesdegarde.ui.theme.*
@@ -33,7 +36,7 @@ fun GestionServiceScreen(
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { AdminHeader(title = "Gestion du service", onBack = onBack) },
+        topBar = { AdminHeader(title = stringResource(R.string.gestion_du_service), onBack = onBack) },
         bottomBar = { AdminBottomBar(AdminTab.ADMINISTRATION, onAccueil = onAccueil, onProfil = onProfil) }
     ) { padding ->
         Column(
@@ -47,17 +50,17 @@ fun GestionServiceScreen(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(PrimaryBlueSoft, RoundedCornerShape(16.dp))
+                    .background(if (LocalIsDarkTheme.current) Color(0xFF102A3D) else PrimaryBlueSoft, RoundedCornerShape(16.dp))
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = PrimaryBlue)
                 Spacer(Modifier.width(12.dp))
                 Column {
-                    Text("Administration mobile", color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.admin_mobile_titre), color = PrimaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "Toutes les opérations sont optimisées pour smartphone",
-                        color = TextMuted, fontSize = 11.sp
+                        stringResource(R.string.admin_mobile_desc),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                     )
                 }
             }
@@ -66,23 +69,29 @@ fun GestionServiceScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ServiceCard(
-                    Icons.Default.LocalPharmacy, "Pharmacies",
-                    "Ajouter, modifier ou supprimer", onPharmaciesClick
+                    Icons.Default.LocalPharmacy, stringResource(R.string.pharmacies_titre),
+                    stringResource(R.string.service_pharmacies_desc), onPharmaciesClick
                 )
                 ServiceCard(
-                    Icons.Default.CalendarToday, "Plannings de garde",
-                    "Gérer les gardes par région", onGardesClick
+                    Icons.Default.CalendarToday, stringResource(R.string.planning_gardes),
+                    stringResource(R.string.service_gardes_desc), onGardesClick
                 )
                 ServiceCard(
-                    Icons.Default.PersonAdd, "Demandes pharmaciens",
-                    "Valider ou refuser les inscriptions", onDemandesClick
+                    Icons.Default.PersonAdd, stringResource(R.string.demandes_pharmaciens),
+                    stringResource(R.string.service_demandes_desc), onDemandesClick
                 )
                 ServiceCard(
-                    Icons.Default.PersonAdd, "Signalements",
-                    "Invalider les signalements suspects", onModerationClick
+                    Icons.Default.PersonAdd, stringResource(R.string.signalements_titre),
+                    stringResource(R.string.service_signalements_desc), onModerationClick
                 )
-                ServiceCard(Icons.Default.PersonAdd, "Erreurs sur les fiches", "Informations à corriger", onErreursClick)
-                ServiceCard(Icons.Default.CalendarToday, "Rapports & Audit", "Statistiques, historique et export CSV", onReportsClick)
+                ServiceCard(
+                    Icons.Default.PersonAdd, stringResource(R.string.erreurs_signalees),
+                    stringResource(R.string.service_erreurs_desc), onErreursClick
+                )
+                ServiceCard(
+                    Icons.Default.CalendarToday, stringResource(R.string.rapports_audit),
+                    stringResource(R.string.service_rapports_desc), onReportsClick
+                )
             }
         }
     }

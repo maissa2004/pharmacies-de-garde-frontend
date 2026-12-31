@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,11 +38,11 @@ fun ConfianceBadge(confiance: String, aVerifier: Boolean, detail: Boolean = fals
         if (aVerifier) {
             Text(
                 "Les signalements se contredisent.",
-                color = TextInk, fontSize = 11.sp
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp
             )
             Spacer(Modifier.height(6.dp))
         }
-        Text("Niveau de confiance", color = TextMuted, fontSize = 10.sp)
+        Text("Niveau de confiance", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
         Spacer(Modifier.height(4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -53,7 +54,7 @@ fun ConfianceBadge(confiance: String, aVerifier: Boolean, detail: Boolean = fals
             repeat(3) { i ->
                 Box(
                     Modifier.size(width = 18.dp, height = 6.dp)
-                        .background(if (i < points) couleur else BorderLine, CircleShape)
+                        .background(if (i < points) couleur else MaterialTheme.colorScheme.outline, CircleShape)
                 )
             }
         }

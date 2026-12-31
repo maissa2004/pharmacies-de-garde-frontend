@@ -128,14 +128,8 @@ fun CentreControleScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            AdminHeader(title = "Centre de contrôle") {
-                IconButton(onClick = onNotificationsClick) {
-                    Icon(
-                        Icons.Default.Notifications,
-                        contentDescription = stringResource(R.string.notifications),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+            AdminHeader(title = stringResource(R.string.centre_de_controle)) {
+                NotificationBellButton(onClick = onNotificationsClick)
                 Spacer(Modifier.width(4.dp))
                 Box(
                     modifier = Modifier
@@ -163,7 +157,7 @@ fun CentreControleScreen(
                 contentColor = Color.White,
                 shape = RoundedCornerShape(18.dp),
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Ajouter", fontWeight = FontWeight.Bold) }
+                text = { Text(stringResource(R.string.ajouter_court), fontWeight = FontWeight.Bold) }
             )
         },
         bottomBar = {
@@ -207,7 +201,7 @@ fun CentreControleScreen(
                     label = stringResource(R.string.kpi_demandes),
                     value = if (state.loading) "—" else "${state.demandesCount}",
                     icon = Icons.Default.PersonAdd,
-                    accent = if (state.demandesCount > 0) Color(0xFFD97706) else TextMuted,
+                    accent = if (state.demandesCount > 0) Color(0xFFD97706) else MaterialTheme.colorScheme.onSurfaceVariant,
                     onClick = onDemandesClick,
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
@@ -351,14 +345,14 @@ fun CentreControleScreen(
                 )
                 ServiceCard(
                     icon = Icons.Default.LocalPharmacy,
-                    title = "Ajouter une pharmacie",
-                    subtitle = "Créer un nouvel établissement",
+                    title = stringResource(R.string.ajouter_pharmacie_titre),
+                    subtitle = stringResource(R.string.ajouter_pharmacie_desc),
                     onClick = { showAddSheet = false; onAddPharmacieClick() }
                 )
                 ServiceCard(
                     icon = Icons.Default.CalendarToday,
-                    title = "Ajouter une garde",
-                    subtitle = "Planifier une nouvelle garde",
+                    title = stringResource(R.string.ajouter_garde_titre),
+                    subtitle = stringResource(R.string.ajouter_garde_desc),
                     onClick = { showAddSheet = false; onAddGardeClick() }
                 )
             }

@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -75,8 +77,8 @@ fun ModerationScreen(onBack: () -> Unit, viewModel: ModerationViewModel = hiltVi
     var cible by remember { mutableStateOf<SignalementAdminDto?>(null) }
 
     Scaffold(
-        containerColor = BackgroundLight,
-        topBar = { AdminHeader(title = "Signalements", subtitle = "Modération", onBack = onBack) }
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { AdminHeader(title = stringResource(R.string.signalements_titre), subtitle = stringResource(R.string.admin_tab_moderation), onBack = onBack) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             state.error?.let {
@@ -87,7 +89,7 @@ fun ModerationScreen(onBack: () -> Unit, viewModel: ModerationViewModel = hiltVi
                 state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                state.items.isEmpty() -> Text("Aucun signalement actif", color = TextMuted, fontSize = 13.sp)
+                state.items.isEmpty() -> Text("Aucun signalement actif", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.items, key = { it.id }) { s ->
                         CarteSignalement(s, onConfirmer = { viewModel.confirmer(s.id) }, onInvalider = { cible = s })
@@ -118,12 +120,12 @@ private fun CarteSignalement(s: SignalementAdminDto, onConfirmer: () -> Unit, on
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.pharmacieNom, color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            Text(s.pharmacieNom, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f))
             if (s.suspect && !s.invalide && !s.confirme) {
                 Icon(Icons.Default.Warning, contentDescription = null,
@@ -136,10 +138,10 @@ private fun CarteSignalement(s: SignalementAdminDto, onConfirmer: () -> Unit, on
             if (ouverte) "Signalée ouverte" else "Signalée fermée",
             color = if (ouverte) GreenPharmacy else RedClosed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
         )
-        Text("${s.email} · ${s.role.lowercase()}", color = TextMuted, fontSize = 11.sp)
-        Text(s.date.take(16).replace('T', ' '), color = TextMuted, fontSize = 11.sp)
+        Text("${s.email} · ${s.role.lowercase()}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+        Text(s.date.take(16).replace('T', ' '), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         Spacer(Modifier.height(6.dp))
-        if (s.invalide) Text("Invalidé", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (s.invalide) Text("Invalidé", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         else {
             if (s.confirme) Text("Confirmé par l'admin", color = GreenPharmacy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

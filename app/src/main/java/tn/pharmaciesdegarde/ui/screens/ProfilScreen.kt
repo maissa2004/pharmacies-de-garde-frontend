@@ -146,7 +146,7 @@ fun ProfilScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(48.dp).background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(14.dp)),
+                    Modifier.size(48.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.18f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) { Text(initiales, color = Color.White, fontWeight = FontWeight.Bold) }
                 Spacer(Modifier.width(12.dp))
@@ -211,9 +211,17 @@ fun ProfilScreen(
             nomInitial = nom,
             email = email,
             onDismiss = { showInfosDialog = false },
-            onSave = { newNom ->
-                sessionViewModel.updateNom(newNom)
-                showInfosDialog = false
+            onSave = { newNom, oldPwd, newPwd, onDone, onErr ->
+                sessionViewModel.updateProfile(
+                    newNom = newNom,
+                    ancienMotDePasse = oldPwd,
+                    nouveauMotDePasse = newPwd,
+                    onSuccess = {
+                        onDone()
+                        showInfosDialog = false
+                    },
+                    onError = onErr
+                )
             }
         )
     }
@@ -289,20 +297,25 @@ private fun DialogueInfos(
     nomInitial: String,
     email: String,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit
+    onSave: (String, String, String, () -> Unit, (String) -> Unit) -> Unit
 ) {
     var nom by remember(nomInitial) { mutableStateOf(nomInitial) }
+    var ancienMdp by remember { mutableStateOf("") }
+    var nouveauMdp by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(stringResource(R.string.mes_informations)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = nom,
-                    onValueChange = { nom = it },
+                    onValueChange = { nom = it; errorMsg = null },
                     label = { Text(stringResource(R.string.nom)) },
                     singleLine = true,
+                    enabled = !saving,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -314,18 +327,60 @@ private fun DialogueInfos(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                HorizontalDivider()
+                Text(
+                    stringResource(R.string.changer_mdp_optionnel),
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+                OutlinedTextField(
+                    value = ancienMdp,
+                    onValueChange = { ancienMdp = it; errorMsg = null },
+                    label = { Text(stringResource(R.string.ancien_mdp)) },
+                    singleLine = true,
+                    enabled = !saving,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = nouveauMdp,
+                    onValueChange = { nouveauMdp = it; errorMsg = null },
+                    label = { Text(stringResource(R.string.nouveau_mdp)) },
+                    singleLine = true,
+                    enabled = !saving,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                errorMsg?.let {
+                    Text(it, color = RedClosed, fontSize = 12.sp)
+                }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { onSave(nom) },
-                enabled = nom.trim().length >= 2
+                onClick = {
+                    saving = true
+                    errorMsg = null
+                    onSave(
+                        nom,
+                        ancienMdp,
+                        nouveauMdp,
+                        { saving = false },
+                        { msg -> saving = false; errorMsg = msg }
+                    )
+                },
+                enabled = !saving && nom.trim().length >= 2
             ) {
-                Text(stringResource(R.string.enregistrer), fontWeight = FontWeight.Bold)
+                if (saving) {
+                    CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(stringResource(R.string.enregistrer), fontWeight = FontWeight.Bold)
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, enabled = !saving) {
                 Text(stringResource(android.R.string.cancel))
             }
         }

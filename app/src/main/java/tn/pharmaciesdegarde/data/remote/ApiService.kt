@@ -20,6 +20,9 @@ interface ApiService {
     @POST("api/auth/register")
     suspend fun register(@Body body: RegisterRequest): AuthResponse
 
+    @PUT("api/auth/me")
+    suspend fun updateProfile(@Body body: UpdateProfileRequest): UserProfileResponse
+
     // ---------- Pharmacies (public) ----------
     @GET("api/pharmacies")
     suspend fun getPharmacies(
@@ -214,6 +217,15 @@ interface ApiService {
 
     @GET("api/notifications")
     suspend fun getNotifications(): List<NotificationDto>
+
+    @GET("api/notifications/non-lues/count")
+    suspend fun getUnreadNotificationsCount(): Map<String, Long>
+
+    @PUT("api/notifications/lire-tout")
+    suspend fun marquerToutesNotificationsLues(): Map<String, Int>
+
+    @PUT("api/notifications/{id}/lire")
+    suspend fun marquerNotificationLue(@Path("id") id: Long): Map<String, String>
 
     @Multipart
     @POST("api/admin/gardes/import")

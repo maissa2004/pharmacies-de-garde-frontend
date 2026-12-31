@@ -36,6 +36,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,12 +83,12 @@ fun MaPharmacieScreen(
     }
 
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(GreenSoft, Color.White)))
+                    .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f), MaterialTheme.colorScheme.surface)))
                     .statusBarsPadding()
             ) {
                 Row(
@@ -96,7 +98,7 @@ fun MaPharmacieScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Retour", tint = TextInk
+                            contentDescription = "Retour", tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Column {
@@ -106,12 +108,12 @@ fun MaPharmacieScreen(
                             fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
                         )
                         Text(
-                            "Ma pharmacie", color = TextInk,
+                            stringResource(R.string.ma_pharmacie), color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
-                HorizontalDivider(color = Color(0xFFE5EAF2))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         },
         floatingActionButton = {
@@ -122,7 +124,7 @@ fun MaPharmacieScreen(
                     contentColor = Color.White,
                     shape = RoundedCornerShape(18.dp),
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Ajouter une garde", fontWeight = FontWeight.Bold) }
+                    text = { Text(stringResource(R.string.ajouter_garde_titre), fontWeight = FontWeight.Bold) }
                 )
             }
         }
@@ -142,25 +144,25 @@ fun MaPharmacieScreen(
                     Box(
                         Modifier
                             .size(72.dp)
-                            .background(Color(0xFFF1F5F9), RoundedCornerShape(20.dp)),
+                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Default.LocationOn,
                             contentDescription = null,
-                            tint = TextMuted,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(36.dp)
                         )
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
                         "Aucune pharmacie associée",
-                        color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+                        color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Contactez l'administrateur pour associer une pharmacie à votre compte.",
-                        color = TextMuted, fontSize = 13.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp
                     )
                 }
 
@@ -175,7 +177,7 @@ fun MaPharmacieScreen(
                             .height(170.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(PrimaryBlueSoft)
-                            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(18.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
                             .clickable(enabled = !state.saving) { photoPicker.launch("image/*") },
                         contentAlignment = Alignment.Center
                     ) {
@@ -207,7 +209,7 @@ fun MaPharmacieScreen(
                             ) {
                                 Icon(Icons.Default.AddAPhoto, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Changer", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.changer_photo), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -236,7 +238,7 @@ fun MaPharmacieScreen(
         ModalBottomSheet(
             onDismissRequest = { showEdit = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             EditForm(
                 p = state.pharmacie!!,
@@ -255,7 +257,7 @@ fun MaPharmacieScreen(
         ModalBottomSheet(
             onDismissRequest = { showAddGarde = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             AddGardeForm(
                 initial = null,
@@ -274,7 +276,7 @@ fun MaPharmacieScreen(
         ModalBottomSheet(
             onDismissRequest = { editingGarde = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             AddGardeForm(
                 initial = target,
@@ -295,7 +297,7 @@ fun MaPharmacieScreen(
     state.message?.let { msg ->
         AlertDialog(
             onDismissRequest = viewModel::clearMessage,
-            title = { Text("Ma pharmacie") },
+            title = { Text(stringResource(R.string.ma_pharmacie)) },
             text = { Text(msg) },
             confirmButton = { TextButton(onClick = viewModel::clearMessage) { Text("OK") } }
         )
@@ -319,7 +321,7 @@ private fun PharmacieDetail(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
             .border(1.dp, GreenPharmacy.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
             .padding(16.dp)
     ) {
@@ -339,12 +341,12 @@ private fun PharmacieDetail(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    p.nom, color = TextInk, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+                    p.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     "${p.adresse}, ${p.ville}",
-                    color = TextMuted, fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
             }
             IconButton(onClick = onEdit) {
@@ -358,7 +360,7 @@ private fun PharmacieDetail(
         Row(
             Modifier
                 .background(
-                    if (open) GreenSoft else Color(0xFFF1F5F9),
+                    if (open) GreenSoft else MaterialTheme.colorScheme.surfaceVariant,
                     RoundedCornerShape(10.dp)
                 )
                 .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -368,14 +370,14 @@ private fun PharmacieDetail(
                 Modifier
                     .size(8.dp)
                     .background(
-                        if (open) GreenPharmacy else TextMuted,
+                        if (open) GreenPharmacy else MaterialTheme.colorScheme.onSurfaceVariant,
                         RoundedCornerShape(4.dp)
                     )
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                if (open) "DE GARDE MAINTENANT" else "PAS DE GARDE EN CE MOMENT",
-                color = if (open) GreenPharmacy else TextMuted,
+                if (open) "DE GARDE MAINTENANT" else stringResource(R.string.pas_de_garde_moment),
+                color = if (open) GreenPharmacy else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp, fontWeight = FontWeight.Bold
             )
         }
@@ -386,24 +388,24 @@ private fun PharmacieDetail(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(20.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
             .padding(16.dp)
     ) {
         Text(
-            "Informations",
-            color = TextInk, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold
+            stringResource(R.string.informations_titre),
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold
         )
         Spacer(Modifier.height(12.dp))
 
-        InfoRow(Icons.Default.Phone, "Téléphone", p.telephone, PrimaryBlue)
+        InfoRow(Icons.Default.Phone, stringResource(R.string.telephone_label), p.telephone, PrimaryBlue)
         p.horaires?.takeIf { it.isNotBlank() }?.let {
             Spacer(Modifier.height(12.dp))
-            InfoRow(Icons.Default.Schedule, "Horaires d'ouverture", it, PrimaryBlue)
+            InfoRow(Icons.Default.Schedule, stringResource(R.string.horaires_label), it, PrimaryBlue)
         }
         Spacer(Modifier.height(12.dp))
         InfoRow(
-            Icons.Default.CalendarToday, "Garde en cours",
+            Icons.Default.CalendarToday, stringResource(R.string.garde_en_cours),
             current?.let { "${TypeGarde.from(it.type).label} · ${it.dateDebut.take(16).replace('T', ' ')}" }
                 ?: "Aucune garde en cours",
             PrimaryBlue
@@ -415,12 +417,12 @@ private fun PharmacieDetail(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 "Mes gardes",
-                color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
             )
             Spacer(Modifier.width(8.dp))
             Text(
                 "(${gardes.size})",
-                color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -430,8 +432,8 @@ private fun PharmacieDetail(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .background(Color.White, RoundedCornerShape(14.dp))
-                        .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
                         .clickable { onGardeClick(g) }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -457,7 +459,7 @@ private fun PharmacieDetail(
                         )
                         Text(
                             "${g.dateDebut.take(16).replace('T', ' ')} → ${g.dateFin.take(16).replace('T', ' ')}",
-                            color = TextMuted, fontSize = 12.sp
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                         )
                     }
                 }
@@ -484,9 +486,9 @@ private fun InfoRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextMuted, fontSize = 11.sp)
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             Spacer(Modifier.height(2.dp))
-            Text(value, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -522,15 +524,15 @@ private fun EditForm(
             Column {
                 Text(
                     "Modifier ma pharmacie",
-                    color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
                 )
                 Text(
                     "Mettez à jour les informations de votre établissement",
-                    color = TextMuted, fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
             }
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Fermer", tint = TextMuted)
+                Icon(Icons.Default.Close, contentDescription = "Fermer", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -538,7 +540,7 @@ private fun EditForm(
 
         Text(
             "Informations générales",
-            color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(10.dp))
 
@@ -552,10 +554,10 @@ private fun EditForm(
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = PrimaryBlue,
-                unfocusedBorderColor = BorderLine
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -572,10 +574,10 @@ private fun EditForm(
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = PrimaryBlue,
-                unfocusedBorderColor = BorderLine
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -585,7 +587,7 @@ private fun EditForm(
         OutlinedTextField(
             value = telephone,
             onValueChange = { telephone = it; onTyping() },
-            label = { Text("Téléphone") },
+            label = { Text(stringResource(R.string.telephone_label)) },
             placeholder = { Text("+216 XX XXX XXX") },
             leadingIcon = {
                 Icon(Icons.Default.Phone, contentDescription = null, tint = PrimaryBlue)
@@ -594,10 +596,10 @@ private fun EditForm(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = PrimaryBlue,
-                unfocusedBorderColor = BorderLine
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -620,8 +622,8 @@ private fun EditForm(
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                "Horaires d'ouverture",
-                color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                stringResource(R.string.horaires_label),
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -634,10 +636,10 @@ private fun EditForm(
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 focusedBorderColor = PrimaryBlue,
-                unfocusedBorderColor = BorderLine
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -689,7 +691,7 @@ private fun EditForm(
                 } else {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Enregistrer", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.enregistrer), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -751,11 +753,11 @@ private fun AddGardeForm(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                if (initial == null) "Ajouter une garde" else "Modifier la garde",
-                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                if (initial == null) stringResource(R.string.ajouter_garde_titre) else stringResource(R.string.modifier_garde_titre),
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
             )
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Fermer", tint = TextMuted)
+                Icon(Icons.Default.Close, contentDescription = "Fermer", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
@@ -764,7 +766,7 @@ private fun AddGardeForm(
                 value = debut?.format(fmt) ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Début de la garde") },
+                label = { Text(stringResource(R.string.debut_garde)) },
                 placeholder = { Text("Choisir date et heure") },
                 trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth()
@@ -777,7 +779,7 @@ private fun AddGardeForm(
                 value = fin?.format(fmt) ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Fin de la garde") },
+                label = { Text(stringResource(R.string.fin_garde)) },
                 placeholder = { Text("Choisir date et heure") },
                 trailingIcon = { Icon(Icons.Default.CalendarToday, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth()
@@ -793,7 +795,7 @@ private fun AddGardeForm(
                 value = type?.label ?: "",
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Type de garde") },
+                label = { Text(stringResource(R.string.type_de_garde)) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(typeExpanded) },
                 modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
             )
@@ -836,7 +838,7 @@ private fun AddGardeForm(
                 colors = ButtonDefaults.buttonColors(containerColor = GreenPharmacy)
             ) {
                 if (saving) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
-                else Text("Enregistrer", fontWeight = FontWeight.Bold)
+                else Text(stringResource(R.string.enregistrer), fontWeight = FontWeight.Bold)
             }
         }
     }

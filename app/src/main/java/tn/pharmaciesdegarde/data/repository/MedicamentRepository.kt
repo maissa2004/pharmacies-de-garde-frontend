@@ -45,4 +45,13 @@ class MedicamentRepository @Inject constructor(
     suspend fun activerAlerte(id: Long): Result<Unit> = safe { api.activerAlerte(id); Unit }
     suspend fun desactiverAlerte(id: Long): Result<Unit> = safe { api.desactiverAlerte(id) }
     suspend fun notifications(): Result<List<NotificationDto>> = safe { api.getNotifications() }
+    suspend fun unreadNotificationsCount(): Result<Long> = safe {
+        api.getUnreadNotificationsCount()["count"] ?: 0L
+    }
+    suspend fun marquerToutesNotificationsLues(): Result<Int> = safe {
+        api.marquerToutesNotificationsLues()["updated"] ?: 0
+    }
+    suspend fun marquerNotificationLue(id: Long): Result<Unit> = safe {
+        api.marquerNotificationLue(id); Unit
+    }
 }

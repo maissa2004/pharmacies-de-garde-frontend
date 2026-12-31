@@ -11,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,7 +88,7 @@ fun ImportGardesButton(onImporte: () -> Unit, viewModel: ImportGardesViewModel =
         enabled = !state.envoi,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(if (state.envoi) "Import en cours…" else "Importer un fichier CSV")
+        Text(if (state.envoi) "Import en cours…" else stringResource(R.string.importer_csv))
     }
 
     fichier?.let { uri ->
@@ -112,7 +114,7 @@ fun ImportGardesButton(onImporte: () -> Unit, viewModel: ImportGardesViewModel =
                     state.erreur?.let { Text(it, color = RedClosed) }
                     state.resultat?.let { r ->
                         Text("Gardes enregistrées : ${r.importees}", color = GreenPharmacy, fontWeight = FontWeight.Bold)
-                        Text("Lignes rejetées : ${r.rejets.size}", color = TextInk)
+                        Text("Lignes rejetées : ${r.rejets.size}", color = MaterialTheme.colorScheme.onSurface)
                         r.rejets.forEach {
                             Spacer(Modifier.height(8.dp))
                             val titre = when (it.categorie) {
@@ -121,7 +123,7 @@ fun ImportGardesButton(onImporte: () -> Unit, viewModel: ImportGardesViewModel =
                                 else -> "Erreur"
                             }
                             Text("Ligne ${it.ligne} : $titre", color = RedClosed, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(it.motif, color = TextMuted, fontSize = 12.sp)
+                            Text(it.motif, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
                     }
                 }

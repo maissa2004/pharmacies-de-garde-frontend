@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import tn.pharmaciesdegarde.data.local.OfflineCache
 import tn.pharmaciesdegarde.data.local.TokenStore
 import tn.pharmaciesdegarde.data.repository.AuthRepository
 import java.io.File
@@ -78,7 +79,11 @@ class AuthViewModel @Inject constructor(private val repo: AuthRepository) : View
 }
 
 @HiltViewModel
-class SessionViewModel @Inject constructor(private val tokenStore: TokenStore) : ViewModel() {
+class SessionViewModel @Inject constructor(
+    private val tokenStore: TokenStore,
+    private val authRepository: AuthRepository,
+    private val offlineCache: OfflineCache
+) : ViewModel() {
 
     val startDestination: StateFlow<String?> =
         combine(tokenStore.token, tokenStore.role) { token, role ->
@@ -101,7 +106,39 @@ class SessionViewModel @Inject constructor(private val tokenStore: TokenStore) :
         if (trimmed.isNotEmpty()) tokenStore.updateNom(trimmed)
     }
 
+    fun updateProfile(
+        newNom: String,
+        ancienMotDePasse: String,
+        nouveauMotDePasse: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) = viewModelScope.launch {
+        val trimmed = newNom.trim()
+        if (trimmed.length < 2) {
+            onError("Le nom doit contenir au moins 2 caractères")
+            return@launch
+        }
+        if (nouveauMotDePasse.isNotEmpty() && nouveauMotDePasse.length < 8) {
+            onError("Le nouveau mot de passe doit contenir 8 caractères minimum")
+            return@launch
+        }
+        if (nouveauMotDePasse.isNotEmpty() && ancienMotDePasse.isEmpty()) {
+            onError("Veuillez saisir votre ancien mot de passe")
+            return@launch
+        }
+        authRepository.updateProfile(
+            nom = trimmed,
+            ancienMotDePasse = ancienMotDePasse.ifEmpty { null },
+            nouveauMotDePasse = nouveauMotDePasse.ifEmpty { null }
+        ).onSuccess {
+            onSuccess()
+        }.onFailure {
+            onError(it.message ?: "Erreur lors de la mise à jour du profil")
+        }
+    }
+
     fun logout(onDone: () -> Unit = {}) = viewModelScope.launch {
+        offlineCache.clear()
         tokenStore.clear()
         onDone()
     }

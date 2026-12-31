@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -117,24 +119,24 @@ fun MaRueScreen(
     }
     val visibles = triees.filter { filtre == null || etatRue(it.statut) == filtre }
 
-    Scaffold(containerColor = BackgroundLight) { padding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = TextInk)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text("Mes pharmacies", color = TextInk, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.mes_pharmacies), color = MaterialTheme.colorScheme.onSurface, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     state.majA?.let {
                         Text("Mis à jour à ${it.format(DateTimeFormatter.ofPattern("HH:mm"))}",
-                            color = TextMuted, fontSize = 12.sp)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     }
                 }
                 IconButton(onClick = viewModel::charger, enabled = !state.refreshing) {
-                    Icon(Icons.Default.Refresh, "Actualiser", tint = TextInk)
+                    Icon(Icons.Default.Refresh, "Actualiser", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
@@ -149,7 +151,7 @@ fun MaRueScreen(
                 }
                 triees.isEmpty() -> if (state.error == null) Text(
                     "Aucun favori. Ouvrez la fiche d’une pharmacie puis touchez « Ajouter à ma rue ».",
-                    color = TextMuted, fontSize = 16.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp
                 )
                 else -> {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -165,13 +167,18 @@ fun MaRueScreen(
                                     .padding(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
+                                val label = when (e) {
+                                    EtatRue.OUVERTE -> stringResource(R.string.statut_ouvertes_pluriel)
+                                    EtatRue.INCERTAINE -> stringResource(R.string.statut_a_verifier)
+                                    EtatRue.FERMEE -> stringResource(R.string.statut_fermees_pluriel)
+                                }
                                 Text("$nombre", color = e.couleur, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text(e.libelle, color = e.couleur, fontSize = 12.sp)
+                                Text(label, color = e.couleur, fontSize = 12.sp)
                             }
                         }
                     }
 
-                    if (visibles.isEmpty()) Text("Aucune pharmacie dans ce filtre.", color = TextMuted)
+                    if (visibles.isEmpty()) Text("Aucune pharmacie dans ce filtre.", color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     // Nombre impair : la première est large. Ensuite, deux par ligne.
                     val impair = visibles.size % 2 == 1

@@ -20,6 +20,18 @@ import kotlinx.serialization.Serializable
     val role: String
 )
 
+@Serializable data class UpdateProfileRequest(
+    val nom: String? = null,
+    val ancienMotDePasse: String? = null,
+    val nouveauMotDePasse: String? = null
+)
+
+@Serializable data class UserProfileResponse(
+    val email: String,
+    val nom: String,
+    val role: String
+)
+
 @Serializable data class ErrorResponse(val message: String)
 
 @Serializable data class PharmacienDto(

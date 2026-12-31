@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -106,7 +107,7 @@ fun GardesScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { AdminHeader(title = "Plannings de garde", onBack = onBack) },
+        topBar = { AdminHeader(title = stringResource(R.string.planning_gardes), onBack = onBack) },
         bottomBar = { AdminBottomBar(AdminTab.ADMINISTRATION, onAccueil, onAdministration, onProfil) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
@@ -131,13 +132,13 @@ fun GardesScreen(
                         append("${visible.size} garde(s) · ${state.gouvernorat}")
                         state.date?.let { append(" · ${it.format(SHORT_DATE)}") }
                     },
-                    color = TextMuted, fontSize = 12.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                 )
                 Button(
                     onClick = { viewModel.clearFormError(); showAdd = true },
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-                ) { Text("+ Ajouter", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.ajouter_btn), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
             }
 
             Spacer(Modifier.height(12.dp))
@@ -163,7 +164,7 @@ fun GardesScreen(
                 }
                 visible.isEmpty() -> Text(
                     if (state.date != null) "Aucune garde pour cette date" else "Aucune garde planifiée pour cette région",
-                    color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(16.dp)
                 )
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(visible, key = { it.id }) { g ->
@@ -192,7 +193,7 @@ fun GardesScreen(
         ModalBottomSheet(
             onDismissRequest = fermer,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             GardeForm(
                 initial = editing,
@@ -221,8 +222,8 @@ private fun GardeCard(g: GardeDto, onClick: () -> Unit, onMap: () -> Unit) {    
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)          // ← carte cliquable
             .padding(14.dp),
@@ -243,10 +244,10 @@ private fun GardeCard(g: GardeDto, onClick: () -> Unit, onMap: () -> Unit) {    
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(type.label.uppercase(), color = PrimaryBlue, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Text(g.pharmacie.nom, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("${g.pharmacie.ville} · ${g.pharmacie.gouvernorat}", color = TextMuted, fontSize = 11.sp)
-            Text("$debut — $fin", color = TextMuted, fontSize = 11.sp)
-            Text("Toucher pour modifier", color = PrimaryBlue, fontSize = 10.sp)
+            Text(g.pharmacie.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("${g.pharmacie.ville} · ${g.pharmacie.gouvernorat}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text("$debut — $fin", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+            Text(stringResource(R.string.toucher_pour_modifier), color = PrimaryBlue, fontSize = 10.sp)
         }
         // indique qu'un toucher ouvre la carte
         IconButton(onClick = onMap) {
@@ -292,8 +293,8 @@ private fun GardeForm(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                if (initial == null) "Ajouter une garde" else "Modifier la garde",
-                color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                if (initial == null) stringResource(R.string.ajouter_garde_titre) else stringResource(R.string.modifier_garde_titre),
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
             )
             IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Fermer") }
         }
@@ -309,16 +310,16 @@ private fun GardeForm(
             )
             pharmacie?.let {
                 Spacer(Modifier.height(4.dp))
-                Text("Région : ${it.gouvernorat}", color = TextMuted, fontSize = 11.sp)
+                Text("Région : ${it.gouvernorat}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
-        DateTimeField("Début de la garde", debut) { debut = it; onTyping() }
+        DateTimeField(stringResource(R.string.debut_garde), debut) { debut = it; onTyping() }
         Spacer(Modifier.height(10.dp))
-        DateTimeField("Fin de la garde", fin) { fin = it; onTyping() }
+        DateTimeField(stringResource(R.string.fin_garde), fin) { fin = it; onTyping() }
         Spacer(Modifier.height(10.dp))
         DropdownField(
-            label = "Type de garde",
+            label = stringResource(R.string.type_de_garde),
             value = type?.label ?: "",
             items = TypeGarde.entries.toList(),
             itemLabel = { it.label },
@@ -334,7 +335,7 @@ private fun GardeForm(
                     "VINGT_QUATRE_H" -> "Durée exacte de 24 heures"
                     else -> ""
                 },
-                color = TextMuted, fontSize = 11.sp
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
             )
         }
 
@@ -351,7 +352,7 @@ private fun GardeForm(
             shape = RoundedCornerShape(16.dp),
         ) {
             if (saving) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
-            else Text(if (initial == null) "Enregistrer" else "Enregistrer les modifications", fontWeight = FontWeight.Bold)        }
+            else Text(if (initial == null) stringResource(R.string.enregistrer) else "Enregistrer les modifications", fontWeight = FontWeight.Bold)        }
     }
     if (confirmer && initial != null && onDelete != null) {
         AlertDialog(
@@ -471,7 +472,7 @@ private fun PharmacieField(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it; onSelected(null); open = true },
-            label = { Text("Pharmacie") },
+            label = { Text(stringResource(R.string.pharmacie_label)) },
             placeholder = { Text("Nom, ville ou quartier") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
@@ -498,12 +499,12 @@ private fun PharmacieField(
                     .fillMaxWidth()
                     .heightIn(max = 200.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(12.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             ) {
                 if (results.isEmpty()) {
                     Text(
                         "Aucune pharmacie ne correspond",
-                        color = TextMuted, fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                         modifier = Modifier.padding(14.dp)
                     )
                 } else {
@@ -520,9 +521,9 @@ private fun PharmacieField(
                                     }
                                     .padding(horizontal = 14.dp, vertical = 10.dp)
                             ) {
-                                Text(p.nom, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text("${p.adresse} · ${p.ville} · ${p.gouvernorat}", color = TextMuted, fontSize = 11.sp)                            }
-                            HorizontalDivider(color = Color(0xFFE5EAF2))
+                                Text(p.nom, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${p.adresse} · ${p.ville} · ${p.gouvernorat}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         }
                     }
                 }
@@ -560,8 +561,8 @@ private fun PharmacieDto.searchKey(): String =
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
     ) {
         // Région
         Row(
@@ -578,13 +579,13 @@ private fun PharmacieDto.searchKey(): String =
             ) { Icon(Icons.Default.LocationOn, contentDescription = null, tint = PrimaryBlue) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Région", color = TextMuted, fontSize = 10.sp)
-                Text(gouvernorat, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.region_label), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                Text(gouvernorat, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Changer de région", tint = TextMuted)
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Changer de région", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        HorizontalDivider(color = Color(0xFFE5EAF2))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
         // Date
         Row(
@@ -595,11 +596,11 @@ private fun PharmacieDto.searchKey(): String =
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DatePill("Toutes", selected = date == null) { onDate(null) }
-            DatePill("Aujourd'hui", selected = date == today) { onDate(today) }
-            DatePill("Demain", selected = date == tomorrow) { onDate(tomorrow) }
+            DatePill(stringResource(R.string.toutes_label), selected = date == null) { onDate(null) }
+            DatePill(stringResource(R.string.aujourd_hui), selected = date == today) { onDate(today) }
+            DatePill(stringResource(R.string.demain), selected = date == tomorrow) { onDate(tomorrow) }
             DatePill(
-                label = if (custom) date!!.format(SHORT_DATE) else "Choisir",
+                label = if (custom) date!!.format(SHORT_DATE) else stringResource(R.string.choisir_court),
                 selected = custom,
                 icon = Icons.Default.Event
             ) {
@@ -624,7 +625,7 @@ private fun DatePill(
     Row(
         Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) PrimaryBlue else Color(0xFFF1F5F9))
+            .background(if (selected) PrimaryBlue else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -632,13 +633,13 @@ private fun DatePill(
         if (icon != null) {
             Icon(
                 icon, contentDescription = null, modifier = Modifier.size(14.dp),
-                tint = if (selected) Color.White else TextMuted
+                tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(6.dp))
         }
         Text(
             label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            color = if (selected) Color.White else TextInk
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -654,11 +655,11 @@ fun RegionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Text(
             stringResource(R.string.choisir_region),
-            color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
         )
         LazyColumn(Modifier.heightIn(max = 460.dp)) {
@@ -674,7 +675,7 @@ fun RegionSheet(
                 ) {
                     Text(
                         nomRegion(g), fontSize = 14.sp,
-                        color = if (isSelected) PrimaryBlue else TextInk,
+                        color = if (isSelected) PrimaryBlue else MaterialTheme.colorScheme.onSurface,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                     )
                     if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = PrimaryBlue)
@@ -704,11 +705,11 @@ fun RegionSheet(
 fun TypeChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         label,
-        color = if (selected) Color.White else TextInk,
+        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
         fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) PrimaryBlue else Color(0xFFF1F5F9))
+            .background(if (selected) PrimaryBlue else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     )

@@ -4,8 +4,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -33,14 +31,19 @@ object NetworkModule {
 
     @Provides @Singleton
     fun provideOkHttp(tokenStore: TokenStore): OkHttpClient {
-        val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
+        val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.NONE }
         val auth = Interceptor { chain ->
-            val token = runBlocking { tokenStore.token.first() }
-            println("🔑 Token envoyé : ${token?.take(20) ?: "NULL"}...")
-            val request = if (token != null)
+            val token = tokenStore.cachedToken
+            val request = if (!token.isNullOrBlank())
                 chain.request().newBuilder().header("Authorization", "Bearer $token").build()
             else chain.request()
-            chain.proceed(request)
+            val response = chain.proceed(request)
+            if (response.code == 401 && !request.url.encodedPath.endsWith("/api/auth/login")) {
+                if (!token.isNullOrBlank()) {
+                    tokenStore.clearAsync()
+                }
+            }
+            response
         }
         return OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)

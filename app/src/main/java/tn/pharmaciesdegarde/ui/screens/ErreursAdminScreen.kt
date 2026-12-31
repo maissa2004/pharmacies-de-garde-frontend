@@ -7,6 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -58,8 +60,8 @@ fun ErreursAdminScreen(onBack: () -> Unit, viewModel: ErreursViewModel = hiltVie
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     Scaffold(
-        containerColor = BackgroundLight,
-        topBar = { AdminHeader(title = "Erreurs signalées", onBack = onBack) }
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { AdminHeader(title = stringResource(R.string.erreurs_signalees), onBack = onBack) }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
             state.error?.let {
@@ -67,17 +69,17 @@ fun ErreursAdminScreen(onBack: () -> Unit, viewModel: ErreursViewModel = hiltVie
                 TextButton(onClick = viewModel::charger) { Text("Réessayer") }
             }
             if (state.loading) CircularProgressIndicator()
-            else if (state.items.isEmpty() && state.error == null) Text("Aucune erreur à vérifier", color = TextMuted)
+            else if (state.items.isEmpty() && state.error == null) Text("Aucune erreur à vérifier", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(state.items, key = { it.id }) { s ->
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp)) {
                             val type = Erreur.entries.firstOrNull { it.name == s.type }
-                            Text(s.pharmacieNom, color = TextInk, fontWeight = FontWeight.Bold)
+                            Text(s.pharmacieNom, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                             Text(type?.label ?: s.type, color = PrimaryBlue)
-                            s.valeurActuelle?.let { Text("Actuel : $it", color = TextMuted, fontSize = 13.sp) }
-                            s.detail?.let { Text("Proposé : $it", color = TextInk, fontSize = 13.sp) }
-                            Text("${s.email} · ${s.date.take(16).replace('T', ' ')}", color = TextMuted, fontSize = 11.sp)
+                            s.valeurActuelle?.let { Text("Actuel : $it", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
+                            s.detail?.let { Text("Proposé : $it", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp) }
+                            Text("${s.email} · ${s.date.take(16).replace('T', ' ')}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Button(onClick = { viewModel.decider(s.id, "TRAITE") }) { Text("Marquer corrigée") }
                                 OutlinedButton(onClick = { viewModel.decider(s.id, "REJETE") }) { Text("Rejeter") }

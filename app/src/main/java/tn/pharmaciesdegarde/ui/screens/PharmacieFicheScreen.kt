@@ -112,24 +112,24 @@ fun PharmacieFicheScreen(
     fun corriger(e: Erreur?) { champ = e; signaler = true }
 
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
-                Modifier.fillMaxWidth().background(Color.White).statusBarsPadding()
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).statusBarsPadding()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextInk)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = MaterialTheme.colorScheme.onSurface)
                 }
-                Text("Fiche pharmacie", color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Fiche pharmacie", color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     ) { padding ->
         if (pharmacie == null) {
             Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
                 if (!fetchDone || state.loading) CircularProgressIndicator()
-                else Text("Pharmacie introuvable", color = TextMuted, fontSize = 13.sp)
+                else Text("Pharmacie introuvable", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
             return@Scaffold
         }
@@ -172,8 +172,8 @@ fun PharmacieFicheScreen(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(Color.White, RoundedCornerShape(20.dp))
-                    .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
                     .padding(16.dp)
             ) {
                 StatutBadge(pharmacie.statut, pharmacie.statutJusqua)
@@ -188,7 +188,7 @@ fun PharmacieFicheScreen(
                 Text(
                     verifText,
                     color = if (pharmacie.statut in listOf("DE_GARDE", "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE"))
-                        GreenPharmacy else TextMuted,
+                        GreenPharmacy else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 4.dp)
@@ -198,7 +198,7 @@ fun PharmacieFicheScreen(
                     Text(
                         pharmacie.nom,
                         modifier = Modifier.weight(1f),
-                        color = TextInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
+                        color = MaterialTheme.colorScheme.onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
                     )
                     BoutonFavori(pharmacieId)
                 }
@@ -206,13 +206,13 @@ fun PharmacieFicheScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         Icons.Default.LocationOn, contentDescription = null,
-                        tint = TextMuted, modifier = Modifier.size(14.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         "${pharmacie.adresse}, ${pharmacie.ville}",
                         modifier = Modifier.weight(1f),
-                        color = TextMuted, fontSize = 12.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                     )   // le Text se ferme ici
                     MarqueCorrection { corriger(Erreur.ADRESSE) }
                 }
@@ -251,7 +251,7 @@ fun PharmacieFicheScreen(
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                Text("Informations", color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Informations", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(12.dp))
 
                 InfoRow(
@@ -278,13 +278,13 @@ fun PharmacieFicheScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Médicaments disponibles",
-                    color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
                 )
                 Spacer(Modifier.width(8.dp))
                 if (!medState.loading && medState.medicaments.isNotEmpty()) {
                     Text(
                         "(${medState.medicaments.size})",
-                        color = TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -300,18 +300,18 @@ fun PharmacieFicheScreen(
                 )
                 medState.medicaments.isEmpty() -> Column(
                     Modifier.fillMaxWidth()
-                        .background(Color(0xFFF1F5F9), RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
                         .padding(14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         Icons.Default.Medication, contentDescription = null,
-                        tint = TextMuted, modifier = Modifier.size(28.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp)
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "Aucun médicament en stock dans cette pharmacie",
-                        color = TextMuted, fontSize = 12.sp
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                     )
                 }
                 else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -354,10 +354,10 @@ private fun MedicamentFicheCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
             .border(
                 1.dp,
-                if (low) RedClosed.copy(alpha = 0.3f) else Color(0xFFE5EAF2),
+                if (low) RedClosed.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(14.dp)
             )
             .padding(12.dp)
@@ -381,11 +381,11 @@ private fun MedicamentFicheCard(
             Column(Modifier.weight(1f)) {
                 Text(
                     m.nomCommercial,
-                    color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold
                 )
                 Text(
                     "${m.nomGenerique} · ${m.dosage ?: ""}",
-                    color = TextMuted, fontSize = 11.sp
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp
                 )
             }
             Text(
@@ -409,7 +409,7 @@ private fun MedicamentFicheCard(
                 Text(
                     if (signale == "DISPONIBLE") "✓ Signalé" else "✓ Disponible",
                     fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (signale == "DISPONIBLE") TextMuted else GreenPharmacy
+                    color = if (signale == "DISPONIBLE") MaterialTheme.colorScheme.onSurfaceVariant else GreenPharmacy
                 )
             }
             OutlinedButton(
@@ -425,7 +425,7 @@ private fun MedicamentFicheCard(
                 Text(
                     if (signale == "RUPTURE") "✗ Signalé" else "✗ Rupture",
                     fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (signale == "RUPTURE") TextMuted else RedClosed
+                    color = if (signale == "RUPTURE") MaterialTheme.colorScheme.onSurfaceVariant else RedClosed
                 )
             }
         }
@@ -437,14 +437,14 @@ private fun ActionButton(label: String, icon: ImageVector, modifier: Modifier, o
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(icon, contentDescription = null, tint = PrimaryBlue)
         Spacer(Modifier.height(6.dp))
-        Text(label, color = TextInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -454,8 +454,8 @@ private fun InfoRow(icon: ImageVector, title: String, value: String, onCorriger:
         Icon(icon, contentDescription = null, tint = PrimaryBlue, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(value, color = TextMuted, fontSize = 12.sp)
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
         onCorriger?.let { MarqueCorrection(it) }
     }

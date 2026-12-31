@@ -87,17 +87,12 @@ fun PharmacienHomeScreen(
                             fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp
                         )
                         Text(
-                            if (nom.isBlank()) "Bienvenue" else "Bienvenue, $nom",
+                            if (nom.isBlank()) stringResource(R.string.bienvenue)
+                            else stringResource(R.string.bienvenue_nom, nom),
                             color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
                         )
                     }
-                    IconButton(onClick = onNotificationsClick) {
-                        Icon(
-                            Icons.Default.Notifications,
-                            contentDescription = stringResource(R.string.notifications),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+                    NotificationBellButton(onClick = onNotificationsClick)
                     IconButton(onClick = onProfilClick) {
                         Icon(
                             Icons.Default.Person,
@@ -124,28 +119,28 @@ fun PharmacienHomeScreen(
             Spacer(Modifier.height(4.dp))
 
             Text(
-                "Votre espace",
+                stringResource(R.string.votre_espace),
                 color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
             )
 
             CardPharmacien(
                 icon = Icons.Default.LocalPharmacy,
-                title = "Ma pharmacie",
-                subtitle = "Voir et modifier ma pharmacie",
+                title = stringResource(R.string.ma_pharmacie),
+                subtitle = stringResource(R.string.ma_pharmacie_desc),
                 accent = GreenPharmacy,
                 onClick = onMaPharmacieClick
             )
             CardPharmacien(
                 icon = Icons.Default.Medication,
-                title = "Médicaments",
-                subtitle = "Catalogue et recherche (à venir)",
+                title = stringResource(R.string.medicaments),
+                subtitle = stringResource(R.string.medicaments_desc),
                 accent = PrimaryBlue,
                 onClick = onMedicamentsClick
             )
             CardPharmacien(
                 icon = Icons.Default.Inventory,
-                title = "Mon stock",
-                subtitle = "Entrées / sorties (à venir)",
+                title = stringResource(R.string.mon_stock),
+                subtitle = stringResource(R.string.mon_stock_desc),
                 accent = Color(0xFFB7791F),
                 onClick = onStockClick
             )

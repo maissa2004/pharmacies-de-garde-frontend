@@ -97,7 +97,7 @@ fun LoginScreen(
                         )
                         Text(
                             "Connexion",
-                            color = TextInk,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -106,7 +106,7 @@ fun LoginScreen(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Content de vous revoir. Connectez-vous pour continuer.",
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
 

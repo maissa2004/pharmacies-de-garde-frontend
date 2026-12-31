@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -147,11 +149,11 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
     val active = actives.lastOrNull()
 
     val (emoji, titre, couleur) = when (etat?.statut) {
-        "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE" -> Triple("🟢", "Vous êtes ouvert", GreenPharmacy)
-        "FERMEE_PHARMACIE" -> Triple("🌙", "Vous êtes fermé", RedClosed)
-        "SIGNALEE_FERMEE" -> Triple("⚠️", "Signalé fermé", RedClosed)
-        "DE_GARDE" -> Triple("🏥", "Vous êtes de garde", PrimaryBlue)
-        else -> Triple("👋", "Êtes-vous ouvert ?", TextInk)
+        "CONFIRMEE_PHARMACIE", "CONFIRMEE_OUVERTE" -> Triple("🟢", stringResource(R.string.vous_etes_ouvert), GreenPharmacy)
+        "FERMEE_PHARMACIE" -> Triple("🌙", stringResource(R.string.vous_etes_ferme), RedClosed)
+        "SIGNALEE_FERMEE" -> Triple("⚠️", stringResource(R.string.signale_ferme), RedClosed)
+        "DE_GARDE" -> Triple("🏥", stringResource(R.string.vous_etes_de_garde), PrimaryBlue)
+        else -> Triple("👋", stringResource(R.string.etes_vous_ouvert), Color(0xFF1E3A5F))
     }
     val fond by animateColorAsState(couleur, label = "fond")
 
@@ -160,7 +162,7 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(64.dp).background(Color.White, CircleShape),
+            Modifier.size(64.dp).background(Color.White.copy(alpha = 0.16f), CircleShape),
             contentAlignment = Alignment.Center
         ) { Text(emoji, fontSize = 30.sp) }
         Spacer(Modifier.height(10.dp))
@@ -168,7 +170,7 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
         Text(
             etat?.jusqua?.let {
                 if (ferme) "Retour prévu ${momentLisible(it)}" else "Jusqu'à ${momentLisible(it)}"
-            } ?: "Informez les patients en un geste",
+            } ?: stringResource(R.string.informez_patients),
             color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp
         )
         Spacer(Modifier.height(16.dp))
@@ -191,7 +193,7 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
                 when {
                     ferme -> "Je suis de retour"
                     ouvert -> "Je dois fermer"
-                    else -> "Je suis ouvert"
+                    else -> stringResource(R.string.je_suis_ouvert)
                 },
                 fontWeight = FontWeight.Bold, fontSize = 15.sp
             )
@@ -199,14 +201,14 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
 
         if (etat != null && !ouvert && !ferme) {
             TextButton(onClick = { menu = "FERMER" }) {
-                Text("Annoncer une fermeture", color = Color.White)
+                Text(stringResource(R.string.annoncer_fermeture), color = Color.White)
             }
         }
 
         prevues.filter { it.type == "FERMEE" }.forEach { d ->
             Column(
                 Modifier.fillMaxWidth().padding(top = 10.dp)
-                    .background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
                     .padding(12.dp)
             ) {
                 Text("📅 Fermeture prévue", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -223,25 +225,29 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
         val jour = LocalDate.now()
         // durée d'une pause ou d'une urgence : le pharmacien la choisit
         fun fermerJusqua(fin: LocalDateTime) = viewModel.declarer("FERMEE", fin, mode)
+        val retourVersLabel = stringResource(
+            R.string.retour_vers,
+            "%s"
+        )
         fun duree(emoji: String, titre: String, minutes: Long, couleur: Color) =
-            Choix(emoji, titre, "Retour vers " + LocalDateTime.now().plusMinutes(minutes)
-                .format(DateTimeFormatter.ofPattern("HH:mm")), couleur) {
+            Choix(emoji, titre, retourVersLabel.format(LocalDateTime.now().plusMinutes(minutes)
+                .format(DateTimeFormatter.ofPattern("HH:mm"))), couleur) {
                 fermerJusqua(LocalDateTime.now().plusMinutes(minutes))
             }
-        val autre = Choix("🕒", "Autre heure", "Je choisis", TextInk) {
+        val autre = Choix("🕒", stringResource(R.string.autre_heure), stringResource(R.string.je_choisis), MaterialTheme.colorScheme.onSurface) {
             choisirHeure(context) { fermerJusqua(it) }
         }
         val orange = Color(0xFFB7791F)
 
         val choix = if (mode == "PAUSE") listOf(
-            duree("⚡", "15 min", 15, orange),
-            duree("☕", "30 min", 30, orange),
-            duree("🍽️", "1 heure", 60, orange),
+            duree("⚡", stringResource(R.string.quinze_min), 15, orange),
+            duree("☕", stringResource(R.string.trente_min), 30, orange),
+            duree("🍽️", stringResource(R.string.une_heure), 60, orange),
             autre
         ) else if (mode == "URGENCE") listOf(
-            duree("⏱️", "1 heure", 60, RedClosed),
-            duree("⏳", "2 heures", 120, RedClosed),
-            Choix("🌙", "Jusqu'à ce soir", "23:59", RedClosed) { fermerJusqua(jour.atTime(23, 59)) },
+            duree("⏱️", stringResource(R.string.une_heure), 60, RedClosed),
+            duree("⏳", stringResource(R.string.deux_heures), 120, RedClosed),
+            Choix("🌙", stringResource(R.string.jusqua_ce_soir), "23:59", RedClosed) { fermerJusqua(jour.atTime(23, 59)) },
             autre
         ) else if (mode == "OUVRIR") buildList {
             etat?.finGarde?.let { g ->
@@ -251,7 +257,7 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
             }
             ui.fermeture?.let { heure ->
                 if (jour.atTime(heure).isAfter(LocalDateTime.now())) {
-                    add(Choix("🌙", "Jusqu'à ce soir", "$heure, selon vos horaires", TextInk) {
+                    add(Choix("🌙", "Jusqu'à ce soir", "$heure, selon vos horaires", MaterialTheme.colorScheme.onSurface) {
                         viewModel.declarer("OUVERTE", jour.atTime(heure))
                     })
                 }
@@ -260,23 +266,23 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
                 choisirHeure(context) { viewModel.declarer("OUVERTE", it) }
             })
         } else listOf(
-            Choix("☕", "Petite pause", "Choisir la durée", Color(0xFFB7791F)) { menu = "PAUSE" },
-            Choix("🚑", "Urgence", "Choisir le retour", RedClosed) { menu = "URGENCE" },
-            Choix("🛠️", "Travaux", "Choisir les dates", PrimaryBlue) {
+            Choix("☕", stringResource(R.string.petite_pause), stringResource(R.string.choisir_duree), Color(0xFFB7791F)) { menu = "PAUSE" },
+            Choix("🚑", stringResource(R.string.urgence_btn), stringResource(R.string.choisir_retour), RedClosed) { menu = "URGENCE" },
+            Choix("🛠️", stringResource(R.string.travaux), stringResource(R.string.choisir_dates), PrimaryBlue) {
                 choisirPeriode(context) { d, f -> viewModel.declarer("FERMEE", f, "TRAVAUX", d) }
             }
         )
 
-        ModalBottomSheet(onDismissRequest = { menu = null }, containerColor = Color.White) {
+        ModalBottomSheet(onDismissRequest = { menu = null }, containerColor = MaterialTheme.colorScheme.surface) {
             Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
                 Text(
                     when (mode) {
-                        "OUVRIR" -> "Ouvert jusqu'à quand ?"
-                        "PAUSE" -> "Pause de combien de temps ?"
-                        "URGENCE" -> "Retour dans combien de temps ?"
-                        else -> "Pourquoi fermez-vous ?"
+                        "OUVRIR" -> stringResource(R.string.ouvert_jusqua_quand)
+                        "PAUSE" -> stringResource(R.string.pause_combien_temps)
+                        "URGENCE" -> stringResource(R.string.retour_combien_temps)
+                        else -> stringResource(R.string.pourquoi_fermez_vous)
                     },
-                    color = TextInk, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+                    color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
                 )
                 Spacer(Modifier.height(16.dp))
                 choix.chunked(2).forEach { ligne ->
@@ -293,7 +299,7 @@ fun MonEtatCard(viewModel: MonEtatViewModel = hiltViewModel()) {
                                 Text(c.emoji, fontSize = 32.sp)
                                 Spacer(Modifier.height(8.dp))
                                 Text(c.titre, color = c.couleur, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Text(c.detail, color = TextMuted, fontSize = 11.sp)
+                                Text(c.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             }
                         }
                         if (ligne.size == 1) Spacer(Modifier.weight(1f))

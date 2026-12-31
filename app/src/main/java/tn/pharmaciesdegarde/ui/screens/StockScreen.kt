@@ -22,13 +22,16 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import tn.pharmaciesdegarde.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,11 +64,11 @@ fun StockScreen(
     val lowCount = remember(state.stock) { state.stock.count { it.quantite <= 5 } }
 
     Scaffold(
-        containerColor = BackgroundLight,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(GreenSoft, Color.White)))
+                    .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f), MaterialTheme.colorScheme.surface)))
                     .statusBarsPadding()
             ) {
                 Row(
@@ -73,25 +76,25 @@ fun StockScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = TextInk)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     Column(Modifier.weight(1f)) {
                         Text("ESPACE PHARMACIEN", color = GreenPharmacy, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text("Mon stock", color = TextInk, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(stringResource(R.string.mon_stock), color = MaterialTheme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                     }
                     IconButton(onClick = { csvPicker.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) }) {
                         Icon(Icons.Default.UploadFile, contentDescription = "Importer CSV", tint = PrimaryBlue)
                     }
                 }
                 TabRow(selectedTabIndex = selectedTab, containerColor = Color.Transparent) {
-                    Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Stock (${state.stock.size})") })
+                    Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text(stringResource(R.string.stock_tab, state.stock.size)) })
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1; viewModel.loadMouvements() },
-                        text = { Text("Historique (${state.mouvements.size})") }
+                        text = { Text(stringResource(R.string.historique_tab_count, state.mouvements.size)) }
                     )
                 }
-                HorizontalDivider(color = Color(0xFFE5EAF2))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         },
         floatingActionButton = {
@@ -101,7 +104,7 @@ fun StockScreen(
                 contentColor = Color.White,
                 shape = RoundedCornerShape(18.dp),
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                text = { Text("Entrée", fontWeight = FontWeight.Bold) }
+                text = { Text(stringResource(R.string.stock_entree), fontWeight = FontWeight.Bold) }
             )
         }
     ) { padding ->
@@ -118,7 +121,7 @@ fun StockScreen(
                     Icon(Icons.Default.Warning, contentDescription = null, tint = RedClosed, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "$lowCount médicament(s) en stock faible (≤ 5)",
+                        stringResource(R.string.stock_faible_alerte, lowCount),
                         color = RedClosed,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -126,43 +129,51 @@ fun StockScreen(
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (selectedTab == 1) {
-                if (state.mouvements.isEmpty()) {
-                    Text("Aucun mouvement enregistré", color = TextMuted, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(bottom = 88.dp)
-                    ) {
-                        items(state.mouvements, key = { it.id }) { mv ->
-                            MouvementCard(mv)
+            PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = { if (selectedTab == 1) viewModel.loadMouvements() else viewModel.loadStock() },
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                if (selectedTab == 1) {
+                    if (state.mouvements.isEmpty()) {
+                        Text("Aucun mouvement enregistré", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(16.dp))
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 88.dp)
+                        ) {
+                            items(state.mouvements, key = { it.id }) { mv ->
+                                MouvementCard(mv)
+                            }
                         }
                     }
-                }
-            } else when {
-                state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
-                state.error != null -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(state.error!!, color = RedClosed, fontSize = 13.sp)
-                    TextButton(onClick = viewModel::loadStock) { Text("Réessayer") }
-                }
-                state.stock.isEmpty() -> Column(
-                    Modifier.fillMaxWidth().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Box(Modifier.size(72.dp).background(Color(0xFFF1F5F9), RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Inventory, contentDescription = null, tint = TextMuted, modifier = Modifier.size(36.dp))
+                } else when {
+                    state.loading && state.stock.isEmpty() -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
+                    state.error != null -> Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(state.error!!, color = RedClosed, fontSize = 13.sp)
+                        TextButton(onClick = viewModel::loadStock) { Text("Réessayer") }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Text("Stock vide", color = TextInk, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Ajoutez votre premier médicament via « Entrée ».", color = TextMuted, fontSize = 13.sp)
-                }
-                else -> LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 88.dp)
-                ) {
-                    items(state.stock, key = { it.stockId }) { s ->
-                        StockCard(s, onSortie = { sortieTarget = s })
+                    state.stock.isEmpty() -> Column(
+                        Modifier.fillMaxWidth().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(Modifier.size(72.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Inventory, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(36.dp))
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text("Stock vide", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.height(8.dp))
+                        Text("Ajoutez votre premier médicament via « Entrée ».", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    }
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(bottom = 88.dp)
+                    ) {
+                        items(state.stock, key = { it.stockId }) { s ->
+                            StockCard(s, onSortie = { sortieTarget = s })
+                        }
                     }
                 }
             }
@@ -224,8 +235,8 @@ private fun MouvementCard(mv: MouvementStockDto) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(14.dp))
-            .border(1.dp, Color(0xFFE5EAF2), RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -242,8 +253,8 @@ private fun MouvementCard(mv: MouvementStockDto) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(mv.nomCommercial, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(mv.date.take(16).replace('T', ' '), color = TextMuted, fontSize = 11.sp)
+            Text(mv.nomCommercial, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(mv.date.take(16).replace('T', ' '), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
         }
         Text(
             if (isEntree) "+${mv.quantite}" else "-${mv.quantite}",
@@ -260,8 +271,8 @@ private fun StockCard(s: StockItemDto, onSortie: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, RoundedCornerShape(16.dp))
-            .border(1.dp, if (low) RedClosed.copy(alpha = 0.3f) else Color(0xFFE5EAF2), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+            .border(1.dp, if (low) RedClosed.copy(alpha = 0.3f) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -278,8 +289,8 @@ private fun StockCard(s: StockItemDto, onSortie: () -> Unit) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(s.nomCommercial, color = TextInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("${s.nomGenerique} · ${s.dosage ?: ""}", color = TextMuted, fontSize = 11.sp)
+            Text(s.nomCommercial, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("${s.nomGenerique} · ${s.dosage ?: ""}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
             Spacer(Modifier.height(4.dp))
             Text(
                 "Quantité : ${s.quantite}",
@@ -325,7 +336,7 @@ private fun StockForm(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(20.dp),
         title = { Text(title, fontWeight = FontWeight.ExtraBold) },
         text = {
@@ -350,15 +361,15 @@ private fun StockForm(
                                 Modifier
                                     .fillMaxWidth()
                                     .background(if (selected) PrimaryBlueSoft else Color(0xFFF5F8FC), RoundedCornerShape(10.dp))
-                                    .border(1.dp, if (selected) PrimaryBlue else Color(0xFFE5EAF2), RoundedCornerShape(10.dp))
+                                    .border(1.dp, if (selected) PrimaryBlue else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
                                     .clickable { selectedMed = m }
                                     .padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(selected = selected, onClick = { selectedMed = m })
                                 Column(Modifier.weight(1f)) {
-                                    Text(m.nomCommercial, color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text("${m.nomGenerique} · ${m.dosage ?: ""}", color = TextMuted, fontSize = 11.sp)
+                                    Text(m.nomCommercial, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text("${m.nomGenerique} · ${m.dosage ?: ""}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                                 }
                             }
                         }
@@ -366,8 +377,8 @@ private fun StockForm(
                 } else {
                     val m = selectedMed
                     if (m != null) {
-                        Text("Médicament : ${m.nomCommercial}", color = TextInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("${m.nomGenerique} · ${m.dosage ?: ""}", color = TextMuted, fontSize = 11.sp)
+                        Text("Médicament : ${m.nomCommercial}", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("${m.nomGenerique} · ${m.dosage ?: ""}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     }
                 }
 
@@ -380,7 +391,7 @@ private fun StockForm(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (maxQuantite != null) {
-                    Text("Stock disponible : $maxQuantite", color = TextMuted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text("Stock disponible : $maxQuantite", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 error?.let {
                     Spacer(Modifier.height(8.dp))

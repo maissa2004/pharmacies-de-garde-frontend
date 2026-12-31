@@ -11,6 +11,8 @@ import tn.pharmaciesdegarde.data.remote.ErrorResponse
 import tn.pharmaciesdegarde.data.remote.LoginRequest
 import tn.pharmaciesdegarde.data.remote.RegisterPharmacienRequest
 import tn.pharmaciesdegarde.data.remote.RegisterRequest
+import tn.pharmaciesdegarde.data.remote.UpdateProfileRequest
+import tn.pharmaciesdegarde.data.remote.UserProfileResponse
 import java.io.IOException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -50,6 +52,28 @@ AuthRepository @Inject constructor(
             RegisterPharmacienRequest(nom.trim(), email.trim().lowercase(), password, numeroAutorisation.trim(), justificatif?.trim()?.ifBlank { null })
         )
         Result.success("EN_ATTENTE")
+    } catch (e: HttpException) {
+        val msg = e.response()?.errorBody()?.string()
+            ?.let { runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull() }
+        Result.failure(Exception(msg ?: "Erreur serveur (${e.code()})"))
+    } catch (e: IOException) {
+        Result.failure(Exception("Impossible de joindre le serveur"))
+    }
+
+    suspend fun updateProfile(
+        nom: String?,
+        ancienMotDePasse: String? = null,
+        nouveauMotDePasse: String? = null
+    ): Result<UserProfileResponse> = try {
+        val res = api.updateProfile(
+            UpdateProfileRequest(
+                nom = nom?.trim()?.ifBlank { null },
+                ancienMotDePasse = ancienMotDePasse?.ifEmpty { null },
+                nouveauMotDePasse = nouveauMotDePasse?.ifEmpty { null }
+            )
+        )
+        tokenStore.updateNom(res.nom)
+        Result.success(res)
     } catch (e: HttpException) {
         val msg = e.response()?.errorBody()?.string()
             ?.let { runCatching { json.decodeFromString<ErrorResponse>(it).message }.getOrNull() }
